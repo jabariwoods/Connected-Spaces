@@ -1,0 +1,100 @@
+import {
+  pgTable,
+  text,
+  timestamp,
+  integer,
+  decimal,
+  uuid,
+  boolean,
+  jsonb,
+} from 'drizzle-orm/pg-core'
+
+// ── Venues ─────────────────────────────────────────────
+export const venues = pgTable('venues', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  location: text('location'),
+  routerIp: text('router_ip'),
+  routerUsername: text('router_username'),
+  routerPassword: text('router_password'),
+  routerModel: text('router_model'),
+  // JSON with branding config: { logo_url, primary_color, secondary_color, welcome_message }
+  branding: jsonb('branding').default({}).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+// ── Packages (per venue) ───────────────────────────────
+export const packages = pgTable('packages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  venueId: uuid('venue_id')
+    .notNull()
+    .references(() => venues.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(), // e.g. "1 Hour", "Daily", "Weekly"
+  durationHours: integer('duration_hours').notNull(),
+  price: decimal('price', { precision: 10, scale: 2 }).notNull(), // in Lesotho Loti (LSL)
+  speedLimit: text('speed_limit'), // e.g. "10Mbps"
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+// ── Users ──────────────────────────────────────────────
+export const users = pgTable('users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  phone: text('phone').notNull().unique(), // e.g. "+26650123456"
+  name: text('name'),
+  otpCode: text('otp_code'),           // current OTP
+  otpExpiresAt: timestamp('otp_expires_at'), // OTP expiry
+  isVerified: boolean('is_verified').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+// ── Sessions ───────────────────────────────────────────
+export const sessions = pgTable('sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  venueId: uuid('venue_id')
+    .notNull()
+    .references(() => venues.id, { onDelete: 'cascade' }),
+  packageId: uuid('package_id')
+    .notNull()
+    .references(() => packages.id, { onDelete: 'cascade' }),
+  deviceMac: text('device_mac'), // MAC address of user's device
+  startedAt: timestamp('started_at').defaultNow().notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  status: text('status').default('active').notNull(), // active | expired | revoked
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+// ── Payments ───────────────────────────────────────────
+export const payments = pgTable('payments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  sessionId: uuid('session_id')
+    .references(() => sessions.id, { onDelete: 'set null' }),
+  amount: decimal('amount', { precision: 10, scale: 2 }).notNull(),
+  currency: text('currency').default('LSL').notNull(),
+  provider: text('provider').notNull(),  // mpesa | emola | flutterwave | card
+  providerRef: text('provider_ref'),     // transaction ID from provider
+  status: text('status').default('pending').notNull(), // pending | completed | failed | refunded
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+// ── Admin Users ────────────────────────────────────────
+export const adminUsers = pgTable('admin_users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  name: text('name').notNull(),
+  role: text('role').default('venue_admin').notNull(), // super_admin | venue_admin
+  venueId: uuid('venue_id').references(() => venues.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
