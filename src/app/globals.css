@@ -21,44 +21,63 @@
   --color-navy-800:  #1a2b5f;
   --color-navy-900:  #0d1847;
 
+  /* Midnight dark surfaces (Warm Midnight palette) */
+  --color-midnight-900: #0a0d14;
+  --color-midnight-800: #111622;
+  --color-midnight-700: #1a2033;
+  --color-midnight-600: #242b41;
+
   /* Warm amber accents */
-  --color-warm-amber:  #d97706;
-  --color-warm-amber-light: #fffbeb;
+  --color-warm-amber:        #f59e0b;
+  --color-warm-amber-dark:   #d97706;
+  --color-warm-amber-glow:   #fbbf24;
+  --color-warm-amber-light:  #fffbeb;
   --color-warm-amber-border: #fde68a;
 
   /* Secondary blue */
-  --color-brand-blue:  #2563eb;
+  --color-brand-blue: #2563eb;
 
   /* Functional */
-  --color-success:     #16a34a;
-  --color-success-bg:  #f0fdf4;
+  --color-success:        #16a34a;
+  --color-success-bg:     #f0fdf4;
   --color-success-border: #bbf7d0;
-  --color-error:       #dc2626;
-  --color-error-bg:    #fef2f2;
-  --color-error-border: #fecaca;
-  --color-warning:     #d97706;
-  --color-warning-bg:  #fffbeb;
+  --color-error:          #dc2626;
+  --color-error-bg:       #fef2f2;
+  --color-error-border:   #fecaca;
+  --color-warning:        #d97706;
+  --color-warning-bg:     #fffbeb;
 
-  /* Text */
+  /* Text — on dark backgrounds */
+  --color-text-on-dark:       #f1f5f9;
+  --color-text-on-dark-muted: #94a3b8;
+
+  /* Text — on light backgrounds */
   --color-text-primary:   #171717;
   --color-text-secondary: #525252;
   --color-text-muted:     #a3a3a3;
 
   /* Surfaces */
-  --color-surface:      #ffffff;
-  --color-surface-alt:  #faf8f5;
-  --color-border:       #e5e2dc;
+  --color-surface:     #ffffff;
+  --color-surface-alt: #faf8f5;
+  --color-border:      #e5e2dc;
+
+  /* Glass */
+  --color-glass:        rgba(255, 255, 255, 0.04);
+  --color-glass-border: rgba(255, 255, 255, 0.10);
+  --color-glass-hover:  rgba(255, 255, 255, 0.08);
 
   /* Radius */
-  --radius-card:  1.25rem;
-  --radius-glass: 1rem;
+  --radius-card:   1.25rem;
+  --radius-glass:  1rem;
   --radius-button: 0.75rem;
 
   /* Fonts */
   --font-display: 'Sora', sans-serif;
-  --font-body: 'Outfit', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-body:    'Outfit', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
 }
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
 
 body {
   font-family: var(--font-body);
@@ -68,7 +87,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Utility: ambient glow */
+/* ─── Ambient glow (used in other pages) ────────────────────────────────── */
+
 .ambient-glow {
   position: absolute;
   pointer-events: none;
@@ -77,7 +97,8 @@ body {
   opacity: 0.5;
 }
 
-/* Staggered animation */
+/* ─── Staggered fade-up animation ───────────────────────────────────────── */
+
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -98,3 +119,112 @@ body {
 .animate-fade-up-3 { animation-delay: 0.3s; }
 .animate-fade-up-4 { animation-delay: 0.4s; }
 .animate-fade-up-5 { animation-delay: 0.5s; }
+.animate-fade-up-6 { animation-delay: 0.6s; }
+
+/* ─── Hero section ───────────────────────────────────────────────────────── */
+
+/* Full-viewport hero — set --hero-bg-image via inline style to activate bg photo */
+.hero-section {
+  position: relative;
+  min-height: 100svh;
+  background-color: var(--color-midnight-900);
+  background-image: var(--hero-bg-image, none);
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Left-heavy dark overlay for text legibility */
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(10, 13, 20, 0.85) 0%,
+    rgba(10, 13, 20, 0.65) 42%,
+    rgba(10, 13, 20, 0.20) 68%,
+    rgba(10, 13, 20, 0.02) 100%
+  );
+  pointer-events: none;
+}
+
+/* Bottom vignette — blends hero into the below-fold dark section */
+.hero-bottom-fade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 180px;
+  background: linear-gradient(to top, var(--color-midnight-900), transparent);
+  pointer-events: none;
+}
+
+/* ─── Ghost CTA buttons (hero) ───────────────────────────────────────────── */
+
+.btn-ghost-hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.75rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.50);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 3px;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-ghost-hero:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.90);
+}
+
+.btn-ghost-hero:active {
+  transform: scale(0.98);
+}
+
+/* Amber-tinted primary ghost button */
+.btn-ghost-hero-primary {
+  border-color: var(--color-warm-amber);
+  color: var(--color-warm-amber);
+}
+
+.btn-ghost-hero-primary:hover {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: var(--color-warm-amber-glow);
+  color: #ffffff;
+}
+
+/* ─── Amber decorative rule ──────────────────────────────────────────────── */
+
+.hero-rule {
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  background: var(--color-warm-amber);
+  border-radius: 2px;
+  margin-top: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+/* ─── Glass card (dark bg) ───────────────────────────────────────────────── */
+
+.glass-card-dark {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius-card);
+}

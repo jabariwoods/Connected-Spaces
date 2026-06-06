@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 
 export default function ActivePage() {
   const [session, setSession] = useState({
@@ -29,78 +30,113 @@ export default function ActivePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-warm-50 relative overflow-hidden">
-      {/* Ambient glow */}
-      <div className="ambient-glow w-[500px] h-[500px] bg-warm-amber -top-32 -right-24" />
-      <div className="ambient-glow w-[300px] h-[300px] bg-success bottom-0 left-0" />
+    <div 
+      className="min-h-screen flex flex-col bg-midnight-900 relative"
+      style={{
+        backgroundImage: 'url(/packages-bg.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+        backgroundAttachment: 'fixed'
+      }}
+    >
+      {/* Overlay for legibility */}
+      <div className="absolute inset-0 bg-midnight-900/60 pointer-events-none" aria-hidden="true" />
+      <div className="hero-overlay fixed inset-0 z-0" aria-hidden="true" />
 
-      {/* Header */}
-      <header className="relative z-10 px-6 pt-16 pb-24">
-        <div className="max-w-md mx-auto text-center">
-          <div className="w-12 h-12 bg-warm-amber-light rounded-xl flex items-center justify-center mx-auto mb-4 border border-warm-amber-border">
-            <svg className="w-6 h-6 text-warm-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.858 15.355-5.858 21.213 0" />
-            </svg>
-          </div>
-          <h1 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-display)' }}>
-            Active Session
-          </h1>
-          <p className="text-text-muted text-sm mt-1">{session.venue}</p>
+      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      <header className="relative z-10 flex items-start justify-between px-6 pt-6 md:px-10 md:pt-8">
+        <div className="animate-fade-up animate-fade-up-1">
+          <Image
+            src="/Tconnect_white.avif"
+            alt="T-Connect logo"
+            width={120}
+            height={38}
+            priority
+            className="object-contain"
+            style={{ height: 'auto' }}
+          />
+        </div>
+
+        {/* Partner badge — right */}
+        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
+          <p
+            className="text-white font-bold text-sm tracking-widest uppercase leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Starlink
+          </p>
+          <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
+            Authorised Reseller
+          </p>
         </div>
       </header>
 
-      {/* Card */}
-      <main className="relative z-10 flex-1 px-6 -mt-16">
-        <div className="max-w-sm mx-auto">
-          <div className="bg-white/80 backdrop-blur-xl border border-warm-200 rounded-2xl p-6 shadow-sm">
+      {/* ── Main Content ────────────────────────────────────────────── */}
+      <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">
+        <div className="max-w-sm mx-auto w-full flex-1 flex flex-col justify-center">
+          
+          <div className="mb-8 text-center animate-fade-up animate-fade-up-2">
+            <h1 
+              className="text-3xl font-bold text-white uppercase tracking-wide" 
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Active Session
+            </h1>
+            <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
+            <p className="text-white/60 text-sm">You are connected to the internet.</p>
+          </div>
+
+          <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-3">
             {/* Status */}
             <div className="flex items-center gap-2 mb-6">
-              <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse" />
-              <span className="text-sm font-medium text-success">Connected</span>
+              <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse shadow-[0_0_8px_rgba(22,163,74,0.6)]" />
+              <span className="text-sm font-bold text-success uppercase tracking-widest">Connected</span>
             </div>
 
             {/* Timer */}
             <div className="text-center mb-6">
-              <p className="text-5xl font-bold text-navy-900 tracking-wider font-mono">
+              <p className="text-5xl font-bold text-white tracking-wider font-mono drop-shadow-md">
                 {formatTime(timeLeft)}
               </p>
-              <p className="text-xs text-text-muted mt-2">remaining</p>
+              <p className="text-xs text-white/50 mt-2 uppercase tracking-widest">remaining</p>
             </div>
 
             {/* Progress bar */}
-            <div className="bg-warm-200 rounded-full h-2 overflow-hidden mb-6">
+            <div className="bg-white/10 rounded-full h-2 overflow-hidden mb-8 border border-white/5">
               <div
-                className="bg-warm-amber h-full rounded-full transition-all duration-1000 shadow-sm shadow-warm-amber/30"
+                className="bg-warm-amber h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(245,158,11,0.5)]"
                 style={{ width: `${100 - progress}%` }}
               />
             </div>
 
             {/* Session details */}
             <div className="space-y-3 text-sm">
-              <div className="flex justify-between py-2 border-b border-warm-200">
-                <span className="text-text-muted">Venue</span>
-                <span className="text-text-primary font-medium">{session.venue}</span>
+              <div className="flex justify-between py-2 border-b border-white/10">
+                <span className="text-white/50">Venue</span>
+                <span className="text-white font-medium">{session.venue}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-warm-200">
-                <span className="text-text-muted">IP Address</span>
-                <span className="text-text-primary font-mono text-xs">{session.ip}</span>
+              <div className="flex justify-between py-2 border-b border-white/10">
+                <span className="text-white/50">IP Address</span>
+                <span className="text-white font-mono text-xs">{session.ip}</span>
               </div>
               <div className="flex justify-between py-2">
-                <span className="text-text-muted">Paid</span>
-                <span className="text-text-primary font-medium">Already paid</span>
+                <span className="text-white/50">Paid</span>
+                <span className="text-white font-medium">Already paid</span>
               </div>
             </div>
           </div>
 
           {/* Extend button */}
-          <button
-            className="w-full mt-4 py-3.5 bg-warm-amber text-white font-bold rounded-xl hover:bg-amber-600 active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 mb-4"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Extend Session
-          </button>
+          <div className="animate-fade-up animate-fade-up-4 mt-6">
+            <button
+              className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Extend Session
+            </button>
+          </div>
 
-          <p className="text-center text-xs text-text-muted mb-8">
+          <p className="text-center text-xs text-white/30 mt-6 animate-fade-up animate-fade-up-5">
             Your session auto-ends when the timer reaches zero.
           </p>
         </div>

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 
 const formatPhoneDisplay = (digits: string) => {
   if (digits.length <= 2) return digits
@@ -102,38 +103,73 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-warm-50 relative overflow-hidden">
-      {/* Ambient glow */}
-      <div className="ambient-glow w-[500px] h-[500px] bg-warm-amber -top-32 -right-24" />
-      <div className="ambient-glow w-[300px] h-[300px] bg-brand-blue bottom-0 left-0" />
+    <div 
+      className="min-h-screen flex flex-col bg-midnight-900 relative"
+      style={{
+        backgroundImage: 'url(/packages-bg.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+        backgroundAttachment: 'fixed'
+      }}
+    >
+      {/* Overlays for legibility */}
+      <div className="absolute inset-0 bg-midnight-900/60 pointer-events-none" aria-hidden="true" />
+      <div className="hero-overlay fixed inset-0 z-0" aria-hidden="true" />
 
-      {/* Header */}
-      <header className="relative z-10 px-6 pt-16 pb-24">
-        <div className="max-w-md mx-auto text-center">
-          <div className="w-12 h-12 bg-warm-amber-light rounded-xl flex items-center justify-center mx-auto mb-4 border border-warm-amber-border">
-            <svg className="w-6 h-6 text-warm-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.858 15.355-5.858 21.213 0" />
-            </svg>
-          </div>
-          <h1 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-display)' }}>
-            Connect to WiFi
-          </h1>
-          <p className="text-text-muted text-sm mt-1">Verify your number to get started</p>
+      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      <header className="relative z-10 flex items-start justify-between px-6 pt-6 md:px-10 md:pt-8">
+        <div className="animate-fade-up animate-fade-up-1">
+          <Image
+            src="/Tconnect_white.avif"
+            alt="T-Connect logo"
+            width={120}
+            height={38}
+            priority
+            className="object-contain"
+            style={{ height: 'auto' }}
+          />
+        </div>
+
+        {/* Partner badge — right */}
+        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
+          <p
+            className="text-white font-bold text-sm tracking-widest uppercase leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Starlink
+          </p>
+          <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
+            Authorised Reseller
+          </p>
         </div>
       </header>
 
-      {/* Card */}
-      <main className="relative z-10 flex-1 px-6 -mt-16">
-        <div className="max-w-sm mx-auto">
-          <div className="bg-white/80 backdrop-blur-xl border border-warm-200 rounded-2xl p-6 shadow-sm shadow-warm-amber/5">
+      {/* ── Main Content ────────────────────────────────────────────── */}
+      <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">
+        <div className="max-w-sm mx-auto w-full flex-1 flex flex-col justify-center">
+          
+          <div className="mb-8 text-center animate-fade-up animate-fade-up-2">
+            <h1 
+              className="text-3xl font-bold text-white uppercase tracking-wide" 
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Get Connected
+            </h1>
+            <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
+            <p className="text-white/60 text-sm">
+              {step === 'phone' ? 'Verify your number to start' : 'Enter the code sent to your phone'}
+            </p>
+          </div>
+
+          <div className="glass-card-dark p-6 shadow-2xl animate-fade-up animate-fade-up-3">
             {step === 'phone' ? (
               <>
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-text-secondary mb-2">
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-white/60 mb-2 uppercase tracking-wider text-xs">
                     Your phone number
                   </label>
                   <div className="flex items-center gap-0">
-                    <div className="bg-warm-100 border border-warm-200 rounded-l-xl px-3 py-3 text-sm text-text-muted font-mono border-r-0 shrink-0">
+                    <div className="bg-white/5 border border-white/10 rounded-l-xl px-4 py-3.5 text-sm text-white/50 font-mono border-r-0 shrink-0">
                       +266
                     </div>
                     <input
@@ -142,15 +178,15 @@ export default function LoginPage() {
                       value={formatPhoneDisplay(phone)}
                       onChange={(e) => handlePhoneChange(e.target.value)}
                       placeholder="50 123 456"
-                      className="w-full px-4 py-3 bg-white border border-warm-200 rounded-r-xl text-text-primary text-sm outline-none focus:border-warm-amber focus:ring-2 focus:ring-warm-amber/20 transition-all placeholder:text-text-muted/50 font-mono tracking-wider"
+                      className="w-full px-4 py-3.5 bg-white/10 border border-white/10 rounded-r-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/20 font-mono tracking-wider backdrop-blur-sm"
                       autoFocus
                     />
                   </div>
-                  <p className="text-xs text-text-muted mt-2">Enter your 8-digit Lesotho mobile number</p>
+                  <p className="text-xs text-white/30 mt-2">Enter your 8-digit Lesotho mobile number</p>
                 </div>
 
                 {error && (
-                  <div className="mb-4 p-3 bg-error-bg border border-error-border text-error text-sm rounded-lg">
+                  <div className="mb-5 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl">
                     {error}
                   </div>
                 )}
@@ -158,7 +194,7 @@ export default function LoginPage() {
                 <button
                   onClick={handleSendOtp}
                   disabled={loading || phone.length < 8}
-                  className="w-full py-3.5 bg-warm-amber text-white font-bold rounded-xl hover:bg-amber-600 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20"
+                  className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {loading ? 'Sending...' : 'Send OTP'}
@@ -166,9 +202,9 @@ export default function LoginPage() {
               </>
             ) : (
               <>
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-text-secondary mb-3">
-                    Enter verification code
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-white/60 mb-3 uppercase tracking-wider text-xs text-center">
+                    Verification Code
                   </label>
                   <div className="flex gap-2 justify-center">
                     {otp.map((digit, index) => (
@@ -181,20 +217,20 @@ export default function LoginPage() {
                         value={digit}
                         onChange={(e) => handleOtpChange(index, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        className="w-11 h-12 text-center bg-white border border-warm-200 rounded-xl text-text-primary text-lg font-bold outline-none focus:border-warm-amber focus:ring-2 focus:ring-warm-amber/20 transition-all font-mono"
+                        className="w-11 h-12 md:w-12 md:h-14 text-center bg-white/10 border border-white/10 rounded-xl text-white text-lg font-bold outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all font-mono backdrop-blur-sm"
                       />
                     ))}
                   </div>
 
                   {devOtp && (
-                    <p className="text-center text-xs text-warm-amber/70 bg-warm-amber-light py-2 rounded-lg mt-3 font-mono border border-warm-amber-border">
+                    <p className="text-center text-xs text-warm-amber/90 bg-warm-amber/10 py-2 rounded-lg mt-4 font-mono border border-warm-amber/20">
                       DEV: Your OTP is <span className="font-bold text-warm-amber">{devOtp}</span>
                     </p>
                   )}
                 </div>
 
                 {error && (
-                  <div className="mb-4 p-3 bg-error-bg border border-error-border text-error text-sm rounded-lg">
+                  <div className="mb-5 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl">
                     {error}
                   </div>
                 )}
@@ -202,7 +238,7 @@ export default function LoginPage() {
                 <button
                   onClick={handleVerifyOtp}
                   disabled={loading || otp.join('').length !== 6}
-                  className="w-full py-3.5 bg-warm-amber text-white font-bold rounded-xl hover:bg-amber-600 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20"
+                  className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {loading ? 'Verifying...' : 'Verify'}
@@ -210,13 +246,15 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => setStep('phone')}
-                  className="w-full mt-3 py-2 text-sm text-text-muted hover:text-text-secondary transition-colors"
+                  className="w-full mt-4 py-2 text-xs text-white/40 hover:text-white transition-colors uppercase tracking-widest"
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   ← Change phone number
                 </button>
               </>
             )}
           </div>
+          
         </div>
       </main>
     </div>

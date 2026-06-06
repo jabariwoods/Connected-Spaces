@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 
 interface Package {
   id: string
@@ -77,72 +78,113 @@ export default function PackagesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-warm-50">
+      <div className="min-h-screen flex items-center justify-center bg-midnight-900">
         <div className="animate-spin rounded-full h-8 w-8 border-2 border-warm-amber border-t-transparent" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-warm-50 relative overflow-hidden">
-      <div className="ambient-glow w-[500px] h-[500px] bg-warm-amber -top-32 -right-24" />
-      <div className="ambient-glow w-[300px] h-[300px] bg-brand-blue bottom-0 left-0" />
+    <div 
+      className="min-h-screen flex flex-col bg-midnight-900 relative"
+      style={{
+        backgroundImage: 'url(/packages-bg.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+        backgroundAttachment: 'fixed'
+      }}
+    >
+      {/* Overlay to ensure legibility of text/cards against the background image */}
+      <div className="absolute inset-0 bg-midnight-900/60 pointer-events-none" aria-hidden="true" />
+      <div className="hero-overlay fixed inset-0 z-0" aria-hidden="true" />
 
-      <header className="relative z-10 px-6 pt-16 pb-24">
-        <div className="max-w-md mx-auto text-center">
-          <div className="w-12 h-12 bg-warm-amber-light rounded-xl flex items-center justify-center mx-auto mb-4 border border-warm-amber-border">
-            <svg className="w-6 h-6 text-warm-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-          <h1 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-display)' }}>
-            Choose a Package
-          </h1>
-          <p className="text-text-muted text-sm mt-1">Select internet access for your session</p>
+      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      <header className="relative z-10 flex items-start justify-between px-6 pt-6 md:px-10 md:pt-8">
+        <div className="animate-fade-up animate-fade-up-1">
+          <Image
+            src="/Tconnect_white.avif"
+            alt="T-Connect logo"
+            width={120}
+            height={38}
+            priority
+            className="object-contain"
+            style={{ height: 'auto' }}
+          />
+        </div>
+
+        {/* Partner badge — right */}
+        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
+          <p
+            className="text-white font-bold text-sm tracking-widest uppercase leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Starlink
+          </p>
+          <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
+            Authorised Reseller
+          </p>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 px-6 -mt-16">
-        <div className="max-w-sm mx-auto">
+      {/* ── Main Content ────────────────────────────────────────────── */}
+      <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">
+        <div className="max-w-md mx-auto w-full flex-1 flex flex-col justify-center">
+          
+          <div className="mb-8 animate-fade-up animate-fade-up-2">
+            <h1 
+              className="text-4xl md:text-5xl font-bold text-white uppercase leading-[1.05]" 
+              style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}
+            >
+              Choose<br />
+              <span className="text-warm-amber">Access</span>
+            </h1>
+            <span className="hero-rule mt-4 mb-3" aria-hidden="true" />
+            <p className="text-white/70 text-base" style={{ fontFamily: 'var(--font-body)' }}>
+              Select an internet package to continue.
+            </p>
+          </div>
+
           {error && (
-            <div className="mb-4 p-3 bg-error-bg border border-error-border text-error text-sm rounded-xl">
+            <div className="mb-4 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl backdrop-blur-md">
               {error}
             </div>
           )}
 
-          <div className="space-y-3 mb-4">
+          <div className="space-y-3 mb-8 animate-fade-up animate-fade-up-3">
             {packages.map((pkg) => (
               <button
                 key={pkg.id}
                 onClick={() => setSelected(pkg.id)}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                className={`w-full text-left p-4 rounded-xl border transition-all glass-card-dark ${
                   selected === pkg.id
-                    ? 'bg-warm-amber-light border-warm-amber shadow-md shadow-warm-amber/10'
-                    : 'bg-white border-warm-200 hover:border-warm-300 shadow-sm'
+                    ? 'border-warm-amber shadow-[0_0_15px_rgba(245,158,11,0.2)] bg-white/10'
+                    : 'border-white/10 hover:border-white/30 hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    {selected === pkg.id && (
-                      <div className="w-5 h-5 bg-warm-amber rounded-full flex items-center justify-center shadow-sm shadow-warm-amber/30">
-                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {selected === pkg.id ? (
+                      <div className="w-5 h-5 bg-warm-amber rounded-full flex items-center justify-center shadow-sm shadow-warm-amber/30 shrink-0">
+                        <svg className="w-3 h-3 text-midnight-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
+                    ) : (
+                      <div className="w-5 h-5 rounded-full border border-white/30 shrink-0" />
                     )}
-                    <div className={selected !== pkg.id ? 'pl-8' : ''}>
-                      <span className="font-semibold text-text-primary">{pkg.name}</span>
+                    <div>
+                      <span className="font-semibold text-white">{pkg.name}</span>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-text-muted">{pkg.speed}</span>
-                        <span className="text-xs text-text-muted">·</span>
-                        <span className="text-xs text-text-muted">
+                        <span className="text-xs text-white/60">{pkg.speed}</span>
+                        <span className="text-xs text-white/40">·</span>
+                        <span className="text-xs text-white/60">
                           {pkg.duration >= 86400
                             ? `${Math.floor(pkg.duration / 86400)} day${pkg.duration >= 172800 ? 's' : ''}`
                             : `${Math.floor(pkg.duration / 3600)} hour${pkg.duration >= 7200 ? 's' : ''}`}
                         </span>
                         {pkg.isFree && (
                           <>
-                            <span className="text-xs text-text-muted">·</span>
+                            <span className="text-xs text-white/40">·</span>
                             <span className="text-xs font-semibold text-success">Free</span>
                           </>
                         )}
@@ -154,8 +196,8 @@ export default function PackagesPage() {
                   </span>
                 </div>
                 {pkg.popular && (
-                  <div className="mt-2">
-                    <span className="inline-block text-[10px] font-semibold text-warm-amber bg-warm-amber-light px-2 py-0.5 rounded-full border border-warm-amber-border">
+                  <div className="mt-3 pl-8">
+                    <span className="inline-block text-[10px] font-bold text-midnight-900 bg-warm-amber px-2 py-0.5 rounded-sm uppercase tracking-widest">
                       Best Value
                     </span>
                   </div>
@@ -164,18 +206,21 @@ export default function PackagesPage() {
             ))}
           </div>
 
-          <button
-            onClick={activating ? undefined : handleContinue}
-            disabled={!selected || activating}
-            className="w-full py-3.5 bg-warm-amber text-white font-bold rounded-xl hover:bg-amber-600 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20 mb-8"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {activating
-              ? 'Activating...'
-              : packages.find(p => p.id === selected)?.isFree
-                ? 'Connect Now — Free'
-                : 'Continue to Payment'}
-          </button>
+          <div className="animate-fade-up animate-fade-up-4">
+            <button
+              onClick={activating ? undefined : handleContinue}
+              disabled={!selected || activating}
+              className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {activating
+                ? 'Activating...'
+                : packages.find(p => p.id === selected)?.isFree
+                  ? 'Connect Now — Free'
+                  : 'Continue to Payment'}
+            </button>
+          </div>
+          
         </div>
       </main>
     </div>

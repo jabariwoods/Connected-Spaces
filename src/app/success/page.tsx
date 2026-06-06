@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 
 function SuccessContent() {
   const searchParams = useSearchParams()
@@ -29,69 +30,116 @@ function SuccessContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-warm-50 relative overflow-hidden">
-      {/* Ambient glow */}
-      <div className="ambient-glow w-[600px] h-[600px] bg-success -top-32 -right-24" />
-      <div className="ambient-glow w-[400px] h-[400px] bg-warm-amber bottom-0 -left-32" />
+    <div 
+      className="min-h-screen flex flex-col items-center justify-center bg-midnight-900 relative"
+      style={{
+        backgroundImage: 'url(/packages-bg.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+        backgroundAttachment: 'fixed'
+      }}
+    >
+      {/* Overlays for legibility */}
+      <div className="absolute inset-0 bg-midnight-900/60 pointer-events-none" aria-hidden="true" />
+      <div className="hero-overlay fixed inset-0 z-0" aria-hidden="true" />
 
-      <div className="max-w-sm w-full text-center relative z-10">
-        {/* Success icon */}
-        <div className="w-16 h-16 bg-success-bg rounded-full flex items-center justify-center mx-auto mb-6 border border-success-border">
-          <svg className="w-8 h-8 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
+      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      <header className="absolute top-0 left-0 right-0 z-10 flex items-start justify-between px-6 pt-6 md:px-10 md:pt-8">
+        <div className="animate-fade-up animate-fade-up-1">
+          <Image
+            src="/Tconnect_white.avif"
+            alt="T-Connect logo"
+            width={120}
+            height={38}
+            priority
+            className="object-contain"
+            style={{ height: 'auto' }}
+          />
         </div>
 
-        <h1 className="text-2xl font-bold text-navy-900 mb-2" style={{ fontFamily: 'var(--font-display)' }}>
-          You&apos;re connected
-        </h1>
-        <p className="text-text-secondary text-sm mb-6">
-          Your internet session is active
-        </p>
-
-        {/* Session info card */}
-        <div className="bg-white/80 backdrop-blur-xl border border-warm-200 rounded-2xl p-5 mb-6 text-left shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
-            <span className="text-sm font-medium text-success">Connected</span>
-          </div>
-
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-text-muted">Session</span>
-              <span className="text-text-primary font-mono text-xs">{sessionId.slice(0, 16)}...</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-text-muted">Duration</span>
-              <span className="text-text-primary font-bold font-mono">{formatTime(timeLeft)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-text-muted">Paid</span>
-              <span className="text-text-primary font-bold">{isFree ? 'Free trial' : `R${amount}`}</span>
-            </div>
-          </div>
-
-          {/* Progress bar */}
-          <div className="mt-4 bg-warm-200 rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-success h-full rounded-full transition-all duration-1000"
-              style={{ width: `${(timeLeft / duration) * 100}%` }}
-            />
-          </div>
+        {/* Partner badge — right */}
+        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
+          <p
+            className="text-white font-bold text-sm tracking-widest uppercase leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Starlink
+          </p>
+          <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
+            Authorised Reseller
+          </p>
         </div>
+      </header>
 
-        <Link
-          href="/active"
-          className="block w-full py-3.5 bg-warm-amber text-white font-bold rounded-xl hover:bg-amber-600 active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 mb-3"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          View Session Details
-        </Link>
+      {/* ── Main Content ────────────────────────────────────────────── */}
+      <main className="relative z-10 w-full px-6 flex flex-col items-center pt-16">
+        <div className="max-w-sm w-full text-center">
+          
+          <div className="animate-fade-up animate-fade-up-2">
+            {/* Success icon */}
+            <div className="w-20 h-20 bg-[#16a34a]/20 rounded-full flex items-center justify-center mx-auto mb-8 border border-[#16a34a]/50 shadow-[0_0_20px_rgba(22,163,74,0.3)]">
+              <svg className="w-10 h-10 text-[#16a34a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
 
-        <p className="text-xs text-text-muted">
-          Close this page anytime. Your session stays active.
-        </p>
-      </div>
+            <h1 
+              className="text-3xl font-bold text-white uppercase tracking-wide mb-2" 
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              You're Connected
+            </h1>
+            <p className="text-white/60 text-sm mb-8">
+              Your internet session is now active
+            </p>
+          </div>
+
+          {/* Session info card */}
+          <div className="glass-card-dark p-6 mb-8 text-left shadow-2xl animate-fade-up animate-fade-up-3">
+            <div className="flex items-center gap-2 mb-5 pb-4 border-b border-white/10">
+              <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse shadow-[0_0_8px_rgba(22,163,74,0.6)]" />
+              <span className="text-sm font-bold text-success uppercase tracking-widest">Connected</span>
+            </div>
+
+            <div className="space-y-4 text-sm">
+              <div className="flex justify-between">
+                <span className="text-white/50">Session</span>
+                <span className="text-white font-mono text-xs">{sessionId.slice(0, 16)}...</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-white/50">Duration</span>
+                <span className="text-white font-bold font-mono">{formatTime(timeLeft)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-white/50">Paid</span>
+                <span className="text-white font-bold text-warm-amber">{isFree ? 'Free trial' : `R${amount}`}</span>
+              </div>
+            </div>
+
+            {/* Progress bar */}
+            <div className="mt-6 bg-white/10 rounded-full h-1.5 overflow-hidden border border-white/5">
+              <div
+                className="bg-success h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(22,163,74,0.5)]"
+                style={{ width: `${(timeLeft / duration) * 100}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="animate-fade-up animate-fade-up-4">
+            <Link
+              href="/active"
+              className="block w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 mb-4 uppercase tracking-widest text-sm"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              View Session Details
+            </Link>
+          </div>
+
+          <p className="text-xs text-white/30 animate-fade-up animate-fade-up-5 mt-4">
+            Close this page anytime. Your session stays active.
+          </p>
+        </div>
+      </main>
     </div>
   )
 }
@@ -99,7 +147,7 @@ function SuccessContent() {
 export default function SuccessPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-warm-50">
+      <div className="min-h-screen flex items-center justify-center bg-midnight-900">
         <div className="animate-spin rounded-full h-8 w-8 border-2 border-warm-amber border-t-transparent" />
       </div>
     }>
