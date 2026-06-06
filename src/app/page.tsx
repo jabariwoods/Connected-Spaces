@@ -8,7 +8,7 @@ export default function LandingPage() {
       {/* ── HERO ────────────────────────────────────────────────────────── */}
       <section
         className="hero-section"
-        style={{ '--hero-bg-image': 'url(/hero-bg.png)' } as React.CSSProperties}
+        style={{ '--hero-bg-image': 'url(/hero-bg.webp)' } as React.CSSProperties}
         aria-label="Hero"
       >
         {/* Overlays */}

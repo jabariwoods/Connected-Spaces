@@ -50,7 +50,7 @@ function PaymentContent() {
     <div 
       className="min-h-screen flex flex-col bg-midnight-900 relative"
       style={{
-        backgroundImage: 'url(/packages-bg.png)',
+        backgroundImage: 'url(/packages-bg.webp)',
         backgroundSize: 'cover',
         backgroundPosition: 'center top',
         backgroundAttachment: 'fixed'
