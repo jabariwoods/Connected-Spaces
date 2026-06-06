@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
@@ -40,27 +41,44 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute -top-24 -right-24 w-64 h-64 bg-signal-orange/8 rounded-full blur-3xl" />
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-8 relative z-10">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-200/50">
-            <span className="text-white font-bold text-lg">TC</span>
-          </div>
-          <h1 className="text-2xl font-bold text-text-primary">Admin Login</h1>
-          <p className="text-sm text-text-muted mt-1">T Connect Connected Spaces</p>
+    <div className="min-h-screen bg-midnight-900 flex flex-col items-center justify-center px-4 relative">
+      
+      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      <header className="absolute top-0 left-0 right-0 p-6 md:p-10 flex justify-center">
+        <Image
+          src="/Tconnect_white.avif"
+          alt="T-Connect logo"
+          width={140}
+          height={44}
+          priority
+          className="object-contain opacity-90"
+          style={{ height: 'auto' }}
+        />
+      </header>
+
+      <div className="w-full max-w-md bg-midnight-800 border border-white/10 rounded-2xl shadow-2xl p-8 relative z-10 mt-16">
+        <div className="text-center mb-8 pb-6 border-b border-white/5">
+          <h1 
+            className="text-xl font-bold text-white uppercase tracking-widest" 
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Admin Portal
+          </h1>
+          <p className="text-sm text-white/40 mt-2 uppercase tracking-wider text-[10px]">
+            Restricted Access
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-100 text-red-700 text-sm rounded-lg">
+            <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl text-center">
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Email
+            <label htmlFor="email" className="block text-xs font-medium text-white/60 mb-2 uppercase tracking-wider">
+              Email Address
             </label>
             <input
               id="email"
@@ -68,13 +86,13 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@tconnect.co.ls"
-              className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+              className="w-full px-4 py-3 bg-midnight-900 border border-white/10 rounded-xl text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all font-mono"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-text-secondary mb-1.5">
+            <label htmlFor="password" className="block text-xs font-medium text-white/60 mb-2 uppercase tracking-wider">
               Password
             </label>
             <input
@@ -83,7 +101,7 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+              className="w-full px-4 py-3 bg-midnight-900 border border-white/10 rounded-xl text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all font-mono"
               required
             />
           </div>
@@ -91,12 +109,17 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-brand-600 text-white font-semibold rounded-lg hover:bg-brand-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-2 py-3.5 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest text-sm"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Authenticating...' : 'Sign In'}
           </button>
         </form>
       </div>
+      
+      <p className="text-white/20 text-[10px] uppercase tracking-widest mt-8 font-mono">
+        © {new Date().getFullYear()} T-Connect
+      </p>
     </div>
   )
 }
