@@ -12,24 +12,61 @@ interface Venue {
   createdAt?: string
 }
 
-// Shared venue store (matches admin/venues API)
-let MOCK_VENUES: Venue[] = [
+const MOCK_VENUES: Venue[] = [
   {
-    id: 'default',
-    name: 'Default Venue',
-    location: 'Maseru',
+    id: 'venue_office',
+    name: 'T Connect Office',
+    location: 'Maseru, Lesotho',
     routerIp: '192.168.88.1',
     routerUsername: 'admin',
     routerPassword: '',
     status: 'active',
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-05-28T08:00:00.000Z',
+  },
+  {
+    id: 'venue_makoanyane',
+    name: 'Makoanyane Square',
+    location: 'Maseru, Lesotho',
+    routerIp: '192.168.88.2',
+    routerUsername: 'admin',
+    routerPassword: '',
+    status: 'active',
+    createdAt: '2026-06-01T10:00:00.000Z',
+  },
+  {
+    id: 'venue_cafe',
+    name: 'Cafe Basi',
+    location: 'Maseru, Lesotho',
+    routerIp: '192.168.88.3',
+    routerUsername: 'admin',
+    routerPassword: '',
+    status: 'active',
+    createdAt: '2026-06-02T09:00:00.000Z',
+  },
+  {
+    id: 'venue_pioneer',
+    name: 'Pioneer Mall',
+    location: 'Maseru West',
+    routerIp: '192.168.88.4',
+    routerUsername: 'admin',
+    routerPassword: '',
+    status: 'active',
+    createdAt: '2026-06-03T14:00:00.000Z',
+  },
+  {
+    id: 'venue_library',
+    name: 'Library Hub',
+    location: 'Maseru, Lesotho',
+    routerIp: '192.168.88.5',
+    routerUsername: 'admin',
+    routerPassword: '',
+    status: 'coming_soon',
+    createdAt: '2026-06-04T11:00:00.000Z',
   },
 ]
 
 const venueStore = new Map<string, Venue>(MOCK_VENUES.map(v => [v.id, v]))
 
-// Share the venue store with the admin API by manipulating the global module
-// In production this would be a database
 ;(global as any).__venueStore = venueStore
 
 export async function POST(request: NextRequest) {
@@ -43,7 +80,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Find a venue to use (first active venue or default)
     const venues = Array.from(venueStore.values())
     const venue = venues.find(v => v.status === 'active') || venues[0]
 
@@ -54,20 +90,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create session
     const session = {
       id: `sess_${Math.random().toString(36).slice(2, 10)}_${Date.now()}`,
       phone,
       packageId: packageId || 'free',
+      packageName: 'Free Trial',
       venueId: venue.id,
       venueName: venue.name,
       startedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + (duration || 1800) * 1000).toISOString(),
       status: 'active',
       isFree: true,
+      amount: 0,
     }
 
-    // Authorize on MikroTik
     const client = createMikroTikClient({
       host: venue.routerIp,
       username: venue.routerUsername,
