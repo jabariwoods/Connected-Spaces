@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 const PACKAGES = [
-  { id: 'p1', name: '1 Hour', duration: 3600, price: 5, speed: '10 Mbps', popular: false, isFree: false },
-  { id: 'p2', name: 'Daily', duration: 86400, price: 15, speed: '10 Mbps', popular: true, isFree: false },
-  { id: 'p3', name: 'Weekly', duration: 604800, price: 50, speed: '20 Mbps', popular: false, isFree: false },
-  { id: 'p4', name: 'Monthly', duration: 2592000, price: 100, speed: '20 Mbps', popular: false, isFree: false },
   { id: 'free', name: 'Free Trial', duration: 1800, price: 0, speed: '5 Mbps', popular: false, isFree: true },
 ]
 
