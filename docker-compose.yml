@@ -4,7 +4,7 @@ services:
     container_name: connected-spaces-db
     environment:
       POSTGRES_USER: connectedspaces
-      POSTGRES_PASSWORD: connectedspaces
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:-connectedspaces}
       POSTGRES_DB: connectedspaces
     volumes:
       - pgdata:/var/lib/postgresql/data

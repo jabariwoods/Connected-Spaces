@@ -83,7 +83,7 @@ export default function ActivePage() {
               Active Session
             </h1>
             <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
-            <p className="text-white/60 text-sm">You are connected to the internet.</p>
+            <p className="text-white/60 text-sm">You Are Connected to Starlink.</p>
           </div>
 
           <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-3">

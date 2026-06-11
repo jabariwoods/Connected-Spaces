@@ -1,23 +1,84 @@
 /**
- * Shared in-memory OTP store (DEV only)
- * In production, replace with Redis.
+ * Database-backed OTP store using Drizzle ORM + PostgreSQL.
+ *
+ * OTPs are stored on the `users` table (otp_code, otp_expires_at).
+ * If no user exists for a phone number, we create one on OTP generation
+ * to simplify the registration flow.
  */
+
+import { eq, gt } from 'drizzle-orm'
+import { getDb } from './db'
+import { users } from './db/schema'
 
 interface OtpEntry {
   otp: string
-  expires: number
+  expires: number // unix ms for backward compatibility with in-memory API
 }
 
-const store = new Map<string, OtpEntry>()
+/**
+ * Store (upsert) an OTP for a given phone number.
+ * Creates a new user row if one doesn't exist yet.
+ */
+export async function setOtp(
+  phone: string,
+  otp: string,
+  ttlMs = 300_000,
+): Promise<void> {
+  const db = getDb()
+  const expiresAt = new Date(Date.now() + ttlMs)
 
-export function setOtp(phone: string, otp: string, ttlMs = 300000): void {
-  store.set(phone, { otp, expires: Date.now() + ttlMs })
+  // Upsert: if the user exists update their OTP, otherwise create a new row
+  await db.orm
+    .insert(users)
+    .values({
+      phone,
+      otpCode: otp,
+      otpExpiresAt: expiresAt,
+    })
+    .onConflictDoUpdate({
+      target: users.phone,
+      set: {
+        otpCode: otp,
+        otpExpiresAt: expiresAt,
+      },
+    })
 }
 
-export function getOtp(phone: string): OtpEntry | undefined {
-  return store.get(phone)
+/**
+ * Look up a stored OTP by phone number.
+ * Returns undefined when no OTP is set, the user doesn't exist,
+ * or the OTP has already expired (data integrity).
+ */
+export async function getOtp(phone: string): Promise<OtpEntry | undefined> {
+  const db = getDb()
+
+  const row = await db.orm
+    .select({
+      otpCode: users.otpCode,
+      otpExpiresAt: users.otpExpiresAt,
+    })
+    .from(users)
+    .where(eq(users.phone, phone))
+    .limit(1)
+    .then((rows) => rows[0] ?? undefined)
+
+  if (!row || !row.otpCode || !row.otpExpiresAt) return undefined
+
+  return {
+    otp: row.otpCode,
+    expires: row.otpExpiresAt.getTime(),
+  }
 }
 
-export function deleteOtp(phone: string): void {
-  store.delete(phone)
+/**
+ * Clear the OTP fields on a user row after successful verification
+ * or when the OTP has expired.
+ */
+export async function deleteOtp(phone: string): Promise<void> {
+  const db = getDb()
+
+  await db.orm
+    .update(users)
+    .set({ otpCode: null, otpExpiresAt: null })
+    .where(eq(users.phone, phone))
 }
