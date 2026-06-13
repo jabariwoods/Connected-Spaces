@@ -74,7 +74,7 @@ async function mikrotikRequest(
   path: string,
   body?: Record<string, unknown>
 ) {
-  const url = `https://${config.host}:${config.port ?? 443}/rest/${path}`
+  const url = `http://${config.host}:${config.port ?? 80}/rest/${path}`
   const auth = btoa(`${config.username}:${config.password}`)
 
   const res = await fetch(url, {
