@@ -15,7 +15,11 @@ export async function POST(request: NextRequest) {
     }
 
     const allVenues = await listVenues()
-    const venue = allVenues.find(v => v.isActive) || allVenues[0]
+    // Find the first active venue that is reachable via the WireGuard tunnel (10.0.0.x)
+    // This ensures the router API is reachable from the VPS
+    const venue = allVenues.find(v => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
+                  allVenues.find(v => v.isActive) ||
+                  allVenues[0]
 
     if (!venue) {
       return NextResponse.json(
