@@ -101,7 +101,7 @@ function getRealClient(config: MikroTikConfig) {
       const seconds = params.durationSeconds % 60
       const limitUptime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 
-      return mikrotikRequest(config, 'PUT', 'ip/hotspot/user/add', {
+      return mikrotikRequest(config, 'PUT', 'ip/hotspot/user', {
         name: `user_${params.userId.replace(/-/g, '')}`,
         'mac-address': params.macAddress,
         'limit-uptime': limitUptime,
@@ -110,13 +110,17 @@ function getRealClient(config: MikroTikConfig) {
     },
 
     removeUser: async (macAddress: string) => {
-      return mikrotikRequest(config, 'DELETE', `ip/hotspot/user/remove`, {
-        'mac-address': macAddress,
-      })
+      // Find user by MAC and remove them
+      const users = await mikrotikRequest(config, 'GET', 'ip/hotspot/user') as any[]
+      const user = users.find((u: any) => u['mac-address'] === macAddress)
+      if (user) {
+        return mikrotikRequest(config, 'DELETE', `ip/hotspot/user/${user['.id']}`)
+      }
+      return { success: false, message: 'User not found' }
     },
 
     getActiveUsers: async (): Promise<ActiveUser[]> => {
-      const users = await mikrotikRequest(config, 'GET', 'ip/hotspot/active/print')
+      const users = await mikrotikRequest(config, 'GET', 'ip/hotspot/active')
       return (users as any[]).map((u: any) => ({
         macAddress: u['mac-address'],
         uptime: u.uptime,
