@@ -2,9 +2,11 @@ services:
   postgres:
     image: postgres:16
     container_name: connected-spaces-db
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_USER: connectedspaces
-      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:-connectedspaces}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-connectedspaces}
       POSTGRES_DB: connectedspaces
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -21,6 +23,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: connected-spaces-redis
+    ports:
+      - "6379:6379"
     volumes:
       - redisdata:/data
     networks:
@@ -37,21 +41,18 @@ services:
   web:
     build: .
     container_name: connected-spaces-web
-    ports:
-      - "3000:3000"
+    network_mode: host
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://connectedspaces:connectedspaces@postgres:5432/connectedspaces
-      REDIS_URL: redis://redis:6379
-      MIKROTIK_MOCK: "true"
+      DATABASE_URL: postgresql://connectedspaces:${POSTGRES_PASSWORD:-connectedspaces}@localhost:5432/connectedspaces
+      REDIS_URL: redis://localhost:6379
+      MIKROTIK_MOCK: "false"
       NODE_ENV: production
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks:
-      - app-net
 
 networks:
   app-net:
