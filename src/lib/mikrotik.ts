@@ -101,12 +101,18 @@ function getRealClient(config: MikroTikConfig) {
       const seconds = params.durationSeconds % 60
       const limitUptime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 
-      return mikrotikRequest(config, 'PUT', 'ip/hotspot/user', {
+      const body: Record<string, string> = {
         name: `user_${params.userId.replace(/-/g, '')}`,
-        'mac-address': params.macAddress,
         'limit-uptime': limitUptime,
         profile: params.bandwidthProfile ?? 'default',
-      })
+      }
+
+      // Only add MAC address if it looks like a real MAC (not 'auto')
+      if (params.macAddress && params.macAddress !== 'auto') {
+        body['mac-address'] = params.macAddress
+      }
+
+      return mikrotikRequest(config, 'PUT', 'ip/hotspot/user', body)
     },
 
     removeUser: async (macAddress: string) => {
