@@ -112,7 +112,8 @@ function getRealClient(config: MikroTikConfig) {
         body['mac-address'] = params.macAddress
       }
 
-      return mikrotikRequest(config, 'PUT', 'ip/hotspot/user', body)
+      await mikrotikRequest(config, 'PUT', 'ip/hotspot/user', body)
+      return { success: true, message: 'User authorized on router' }
     },
 
     removeUser: async (macAddress: string) => {
