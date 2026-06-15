@@ -20,6 +20,19 @@ export default function LoginPage() {
   const router = useRouter()
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
+  // Capture MAC address from hotspot redirect URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const mac = params.get('mac')
+    if (mac) {
+      sessionStorage.setItem('tconnect_mac', mac)
+    }
+    const ip = params.get('ip')
+    if (ip) {
+      sessionStorage.setItem('tconnect_ip', ip)
+    }
+  }, [])
+
   useEffect(() => {
     if (step === 'otp') {
       inputRefs.current[0]?.focus()

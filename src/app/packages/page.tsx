@@ -21,6 +21,17 @@ export default function PackagesPage() {
   const [activating, setActivating] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
+  const [clientMac, setClientMac] = useState<string>('')
+
+  // Capture MAC address from hotspot redirect URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const mac = params.get('mac') || sessionStorage.getItem('tconnect_mac') || ''
+    if (mac) {
+      setClientMac(mac)
+      sessionStorage.setItem('tconnect_mac', mac)
+    }
+  }, [])
 
   useEffect(() => {
     fetch('/api/packages')
@@ -53,6 +64,7 @@ export default function PackagesPage() {
             phone,
             packageId: pkg.id,
             duration: pkg.duration,
+            deviceMac: clientMac || sessionStorage.getItem('tconnect_mac') || 'auto',
           }),
         })
 

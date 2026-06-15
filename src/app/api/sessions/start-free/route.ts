@@ -5,7 +5,7 @@ import { listVenues } from '@/lib/db/venues'
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone, packageId, duration } = await request.json()
+    const { phone, packageId, duration, deviceMac } = await request.json()
 
     if (!phone) {
       return NextResponse.json(
@@ -16,7 +16,6 @@ export async function POST(request: NextRequest) {
 
     const allVenues = await listVenues()
     // Find the first active venue that is reachable via the WireGuard tunnel (10.0.0.x)
-    // This ensures the router API is reachable from the VPS
     const venue = allVenues.find(v => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
                   allVenues.find(v => v.isActive) ||
                   allVenues[0]
@@ -46,11 +45,23 @@ export async function POST(request: NextRequest) {
       password: venue.routerPassword || '',
     })
 
+    // Create hotspot user account on the router
     const result = await client.authorizeUser({
-      macAddress: 'auto',
+      macAddress: deviceMac || 'auto',
       durationSeconds,
       userId: session.id,
     })
+
+    // If we have the client's MAC, add IP binding bypass so they skip hotspot login
+    if (deviceMac && deviceMac !== 'auto' && deviceMac !== 'unknown') {
+      try {
+        await client.addIpBindingBypass(deviceMac, `session_${session.id.slice(0, 8)}`)
+        console.log(`[HOTSPOT] Added IP binding bypass for MAC ${deviceMac}`)
+      } catch (err) {
+        console.error('[HOTSPOT] Failed to add IP binding bypass:', err)
+        // Non-fatal — the user account exists, they may authenticate through the hotspot
+      }
+    }
 
     if (result.success) {
       const updated = await updateSessionStatus(session.id, 'active')

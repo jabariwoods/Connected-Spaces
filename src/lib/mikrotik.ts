@@ -11,7 +11,7 @@ export interface MikroTikConfig {
   host: string
   username: string
   password: string
-  port?: number // default 443 for REST API (SSL)
+  port?: number // default 80 for REST API
 }
 
 export interface AuthorizeUserParams {
@@ -50,6 +50,19 @@ function getMockClient(config: MikroTikConfig) {
       return { success: true, message: 'User authorized (mock)' }
     },
 
+    addIpBindingBypass: async (macAddress: string, comment?: string) => {
+      console.log('[MIKROTIK MOCK] Add IP binding bypass:', {
+        mac: macAddress,
+        comment,
+      })
+      return { success: true, message: 'IP binding bypass added (mock)' }
+    },
+
+    removeIpBinding: async (macAddress: string) => {
+      console.log('[MIKROTIK MOCK] Remove IP binding:', macAddress)
+      return { success: true, message: 'IP binding removed (mock)' }
+    },
+
     removeUser: async (macAddress: string) => {
       console.log('[MIKROTIK MOCK] Remove user:', macAddress)
       mockActiveUsers.delete(macAddress)
@@ -72,7 +85,7 @@ async function mikrotikRequest(
   config: MikroTikConfig,
   method: string,
   path: string,
-  body?: Record<string, unknown>
+  body?: Record<string, unknown>,
 ) {
   const url = `http://${config.host}:${config.port ?? 80}/rest/${path}`
   const auth = btoa(`${config.username}:${config.password}`)
@@ -87,10 +100,13 @@ async function mikrotikRequest(
   })
 
   if (!res.ok) {
-    throw new Error(`MikroTik API error: ${res.status} ${res.statusText}`)
+    const text = await res.text()
+    throw new Error(`MikroTik API error: ${res.status} ${res.statusText} — ${text}`)
   }
 
-  return res.json()
+  const text = await res.text()
+  if (!text) return {}
+  return JSON.parse(text)
 }
 
 function getRealClient(config: MikroTikConfig) {
@@ -114,6 +130,29 @@ function getRealClient(config: MikroTikConfig) {
 
       await mikrotikRequest(config, 'PUT', 'ip/hotspot/user', body)
       return { success: true, message: 'User authorized on router' }
+    },
+
+    addIpBindingBypass: async (macAddress: string, comment?: string) => {
+      const body: Record<string, string> = {
+        'mac-address': macAddress,
+        type: 'bypassed',
+      }
+      if (comment) {
+        body.comment = comment
+      }
+      await mikrotikRequest(config, 'PUT', 'ip/hotspot/ip-binding', body)
+      return { success: true, message: 'IP binding bypass added' }
+    },
+
+    removeIpBinding: async (macAddress: string) => {
+      // Find binding by MAC and remove it
+      const bindings = await mikrotikRequest(config, 'GET', 'ip/hotspot/ip-binding') as any[]
+      const binding = bindings.find((b: any) => b['mac-address']?.toLowerCase() === macAddress.toLowerCase())
+      if (binding) {
+        await mikrotikRequest(config, 'DELETE', `ip/hotspot/ip-binding/${binding['.id']}`)
+        return { success: true, message: 'IP binding removed' }
+      }
+      return { success: false, message: 'Binding not found' }
     },
 
     removeUser: async (macAddress: string) => {
