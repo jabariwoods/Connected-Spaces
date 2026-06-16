@@ -76,6 +76,11 @@ function getMockClient(config: MikroTikConfig) {
     getTrafficStats: async () => {
       return { bytesIn: 0, bytesOut: 0 }
     },
+
+    findMostRecentUnauthenticatedHost: async (): Promise<string | null> => {
+      console.log('[MIKROTIK MOCK] findMostRecentUnauthenticatedHost')
+      return null
+    },
   }
 }
 
@@ -178,7 +183,46 @@ function getRealClient(config: MikroTikConfig) {
     getTrafficStats: async () => {
       return mikrotikRequest(config, 'GET', 'interface/monitor-traffic')
     },
+
+    findMostRecentUnauthenticatedHost: async (): Promise<string | null> => {
+      const hosts = await mikrotikRequest(config, 'GET', 'ip/hotspot/host') as any[]
+      // Find unauthenticated hosts (status is empty/null or '?')
+      const unauth = hosts
+        .filter((h: any) => {
+          const s = h['status'] || ''
+          return s === '' || s === '?' || s === null
+        })
+        // Sort by idle-time descending (most recent first)
+        .sort((a: any, b: any) => {
+          const aIdle = parseIdleTime(a['idle-time'] || '0s')
+          const bIdle = parseIdleTime(b['idle-time'] || '0s')
+          return aIdle - bIdle
+        })
+
+      if (unauth.length === 0) return null
+      const mac = unauth[0]['mac-address']
+      if (!mac || mac === '') return null
+      return mac
+    },
   }
+}
+
+// Parse RouterOS idle-time string like "5m30s" into seconds
+function parseIdleTime(time: string): number {
+  let total = 0
+  const match = time.match(/(\d+)([hmsd])/g)
+  if (!match) return 0
+  for (const part of match) {
+    const val = parseInt(part)
+    const unit = part.slice(-1)
+    switch (unit) {
+      case 'd': total += val * 86400; break
+      case 'h': total += val * 3600; break
+      case 'm': total += val * 60; break
+      case 's': total += val; break
+    }
+  }
+  return total
 }
 
 // ── Factory ────────────────────────────────────────────

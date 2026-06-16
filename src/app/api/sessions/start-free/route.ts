@@ -52,11 +52,25 @@ export async function POST(request: NextRequest) {
       userId: session.id,
     })
 
-    // If we have the client's MAC, add IP binding bypass so they skip hotspot login
-    if (deviceMac && deviceMac !== 'auto' && deviceMac !== 'unknown') {
+    // Resolve MAC for bypass — use provided MAC, or look up the most recent unauthenticated host
+    let bypassMac = deviceMac
+    if (!bypassMac || bypassMac === 'auto' || bypassMac === 'unknown') {
       try {
-        await client.addIpBindingBypass(deviceMac, `session_${session.id.slice(0, 8)}`)
-        console.log(`[HOTSPOT] Added IP binding bypass for MAC ${deviceMac}`)
+        const foundMac = await client.findMostRecentUnauthenticatedHost()
+        if (foundMac) {
+          bypassMac = foundMac
+          console.log(`[HOTSPOT] Auto-resolved MAC from host table: ${bypassMac}`)
+        }
+      } catch (err) {
+        console.error('[HOTSPOT] Failed to resolve MAC from host table:', err)
+      }
+    }
+
+    // If we have the client's MAC, add IP binding bypass so they skip hotspot login
+    if (bypassMac && bypassMac !== 'auto' && bypassMac !== 'unknown') {
+      try {
+        await client.addIpBindingBypass(bypassMac, `session_${session.id.slice(0, 8)}`)
+        console.log(`[HOTSPOT] Added IP binding bypass for MAC ${bypassMac}`)
       } catch (err) {
         console.error('[HOTSPOT] Failed to add IP binding bypass:', err)
         // Non-fatal — the user account exists, they may authenticate through the hotspot
