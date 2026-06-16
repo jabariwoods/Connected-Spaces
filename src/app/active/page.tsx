@@ -1,25 +1,72 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
 
-export default function ActivePage() {
-  const [session, setSession] = useState({
-    duration: 3600,
-    elapsed: 0,
-    venue: 'Coffee & Co.',
-    ip: '10.0.0.42',
-  })
+interface SessionData {
+  id: string
+  venueName: string
+  packageName: string
+  amount: string
+  status: string
+  startedAt: string
+  expiresAt: string
+}
 
-  const timeLeft = Math.max(0, session.duration - session.elapsed)
-  const progress = (session.elapsed / session.duration) * 100
+function ActiveContent() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const sessionId = searchParams.get('sessionId') || ''
+  const [session, setSession] = useState<SessionData | null>(null)
+  const [now, setNow] = useState(Date.now())
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSession((prev) => ({ ...prev, elapsed: prev.elapsed + 1 }))
-    }, 1000)
+    if (!sessionId) {
+      setError('No session ID provided')
+      setLoading(false)
+      return
+    }
+
+    fetch(`/api/sessions?sessionId=${sessionId}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.session) {
+          setSession({
+            id: data.session.id,
+            venueName: data.session.venueName || 'T Connect Office',
+            packageName: data.session.packageName || 'Free Trial',
+            amount: data.session.amount === 0 ? 'Free' : `R${data.session.amount}`,
+            status: data.session.status || 'active',
+            startedAt: data.session.startedAt,
+            expiresAt: data.session.expiresAt,
+          })
+        } else {
+          setError(data.error || 'Session not found')
+        }
+      })
+      .catch(() => setError('Failed to load session'))
+      .finally(() => setLoading(false))
+  }, [sessionId])
+
+  useEffect(() => {
+    if (!session) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [session])
+
+  // Calculate time left from expiresAt
+  const timeLeft = session
+    ? Math.max(0, Math.floor((new Date(session.expiresAt).getTime() - now) / 1000))
+    : 0
+
+  const totalDuration = session
+    ? Math.floor((new Date(session.expiresAt).getTime() - new Date(session.startedAt).getTime()) / 1000)
+    : 3600
+
+  const progress = totalDuration > 0 ? ((totalDuration - timeLeft) / totalDuration) * 100 : 0
 
   const formatTime = (seconds: number) => {
     const h = Math.floor(seconds / 3600)
@@ -39,11 +86,9 @@ export default function ActivePage() {
         backgroundAttachment: 'fixed'
       }}
     >
-      {/* Overlay for legibility */}
       <div className="absolute inset-0 bg-midnight-900/60 pointer-events-none" aria-hidden="true" />
       <div className="hero-overlay fixed inset-0 z-0" aria-hidden="true" />
 
-      {/* ── Top bar ─────────────────────────────────────────────────── */}
       <header className="relative z-10 flex items-start justify-between px-6 pt-6 md:px-10 md:pt-8">
         <div className="animate-fade-up animate-fade-up-1">
           <Image
@@ -56,91 +101,108 @@ export default function ActivePage() {
             style={{ height: 'auto' }}
           />
         </div>
-
-        {/* Partner badge — right */}
-        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
-          <p
-            className="text-white font-bold text-sm tracking-widest uppercase leading-none"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Starlink
-          </p>
-          <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
-            Authorised Reseller
-          </p>
-        </div>
       </header>
 
-      {/* ── Main Content ────────────────────────────────────────────── */}
       <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">
         <div className="max-w-sm mx-auto w-full flex-1 flex flex-col justify-center">
           
-          <div className="mb-8 text-center animate-fade-up animate-fade-up-2">
-            <h1 
-              className="text-3xl font-bold text-white uppercase tracking-wide" 
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Active Session
-            </h1>
-            <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
-            <p className="text-white/60 text-sm">You Are Connected to Starlink.</p>
-          </div>
-
-          <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-3">
-            {/* Status */}
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse shadow-[0_0_8px_rgba(22,163,74,0.6)]" />
-              <span className="text-sm font-bold text-success uppercase tracking-widest">Connected</span>
+          {error ? (
+            <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-2 text-center">
+              <h1 className="text-xl font-bold text-white uppercase tracking-wide mb-4">
+                Session Error
+              </h1>
+              <p className="text-red-200/80 text-sm">{error}</p>
+              <button
+                onClick={() => router.push('/')}
+                className="mt-6 w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl uppercase tracking-widest text-sm"
+              >
+                Go Home
+              </button>
             </div>
+          ) : (
+            <>
+              <div className="mb-8 text-center animate-fade-up animate-fade-up-2">
+                <h1 
+                  className="text-3xl font-bold text-white uppercase tracking-wide" 
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Active Session
+                </h1>
+                <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
+                <p className="text-white/60 text-sm">You Are Connected to Starlink.</p>
+              </div>
 
-            {/* Timer */}
-            <div className="text-center mb-6">
-              <p className="text-5xl font-bold text-white tracking-wider font-mono drop-shadow-md">
-                {formatTime(timeLeft)}
+              <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-3">
+                {/* Status */}
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse shadow-[0_0_8px_rgba(22,163,74,0.6)]" />
+                  <span className="text-sm font-bold text-success uppercase tracking-widest">Connected</span>
+                </div>
+
+                {/* Timer */}
+                <div className="text-center mb-6">
+                  <p className="text-5xl font-bold text-white tracking-wider font-mono drop-shadow-md">
+                    {formatTime(timeLeft)}
+                  </p>
+                  <p className="text-xs text-white/50 mt-2 uppercase tracking-widest">remaining</p>
+                </div>
+
+                {/* Progress bar */}
+                <div className="bg-white/10 rounded-full h-2 overflow-hidden mb-8 border border-white/5">
+                  <div
+                    className="bg-warm-amber h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(245,158,11,0.5)]"
+                    style={{ width: `${100 - progress}%` }}
+                  />
+                </div>
+
+                {/* Session details */}
+                {session && (
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between py-2 border-b border-white/10">
+                      <span className="text-white/50">Venue</span>
+                      <span className="text-white font-medium">{session.venueName}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-white/10">
+                      <span className="text-white/50">Package</span>
+                      <span className="text-white font-medium">{session.packageName}</span>
+                    </div>
+                    <div className="flex justify-between py-2">
+                      <span className="text-white/50">Paid</span>
+                      <span className="text-white font-medium">{session.amount}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="animate-fade-up animate-fade-up-4 mt-6">
+                <button
+                  onClick={() => router.push(`/packages`)}
+                  className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Extend Session
+                </button>
+              </div>
+
+              <p className="text-center text-xs text-white/30 mt-6 animate-fade-up animate-fade-up-5">
+                Your session auto-ends when the timer reaches zero.
               </p>
-              <p className="text-xs text-white/50 mt-2 uppercase tracking-widest">remaining</p>
-            </div>
-
-            {/* Progress bar */}
-            <div className="bg-white/10 rounded-full h-2 overflow-hidden mb-8 border border-white/5">
-              <div
-                className="bg-warm-amber h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(245,158,11,0.5)]"
-                style={{ width: `${100 - progress}%` }}
-              />
-            </div>
-
-            {/* Session details */}
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between py-2 border-b border-white/10">
-                <span className="text-white/50">Venue</span>
-                <span className="text-white font-medium">{session.venue}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-white/10">
-                <span className="text-white/50">IP Address</span>
-                <span className="text-white font-mono text-xs">{session.ip}</span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-white/50">Paid</span>
-                <span className="text-white font-medium">Already paid</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Extend button */}
-          <div className="animate-fade-up animate-fade-up-4 mt-6">
-            <button
-              className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Extend Session
-            </button>
-          </div>
-
-          <p className="text-center text-xs text-white/30 mt-6 animate-fade-up animate-fade-up-5">
-            Your session auto-ends when the timer reaches zero.
-          </p>
+            </>
+          )}
         </div>
       </main>
     </div>
+  )
+}
+
+export default function ActivePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-midnight-900">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-warm-amber border-t-transparent" />
+      </div>
+    }>
+      <ActiveContent />
+    </Suspense>
   )
 }
