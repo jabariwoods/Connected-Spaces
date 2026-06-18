@@ -127,7 +127,7 @@ function SuccessContent() {
 
           <div className="animate-fade-up animate-fade-up-4">
             <Link
-              href="/active"
+              href={`/active?sessionId=${sessionId}`}
               className="block w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all shadow-lg shadow-warm-amber/20 mb-4 uppercase tracking-widest text-sm"
               style={{ fontFamily: 'var(--font-display)' }}
             >
