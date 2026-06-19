@@ -20,15 +20,6 @@ if [ "$VENUE_COUNT" = "0" ]; then
     INSERT INTO venues (id, name, slug, location, router_ip, router_username, router_password, branding, is_active, created_at, updated_at)
     SELECT gen_random_uuid(), 'Makoanyane Square', 'makoanyane-square', 'Maseru, Lesotho', '192.168.88.2', 'admin', '', '{}'::jsonb, true, now(), now()
     WHERE NOT EXISTS (SELECT 1 FROM venues WHERE slug = 'makoanyane-square');
-    INSERT INTO venues (id, name, slug, location, router_ip, router_username, router_password, branding, is_active, created_at, updated_at)
-    SELECT gen_random_uuid(), 'Cafe Basi', 'cafe-basi', 'Maseru, Lesotho', '192.168.88.3', 'admin', '', '{}'::jsonb, true, now(), now()
-    WHERE NOT EXISTS (SELECT 1 FROM venues WHERE slug = 'cafe-basi');
-    INSERT INTO venues (id, name, slug, location, router_ip, router_username, router_password, branding, is_active, created_at, updated_at)
-    SELECT gen_random_uuid(), 'Pioneer Mall', 'pioneer-mall', 'Maseru West', '192.168.88.4', 'admin', '', '{}'::jsonb, true, now(), now()
-    WHERE NOT EXISTS (SELECT 1 FROM venues WHERE slug = 'pioneer-mall');
-    INSERT INTO venues (id, name, slug, location, router_ip, router_username, router_password, branding, is_active, created_at, updated_at)
-    SELECT gen_random_uuid(), 'Library Hub', 'library-hub', 'Maseru, Lesotho', '192.168.88.5', 'admin', '', '{}'::jsonb, false, now(), now()
-    WHERE NOT EXISTS (SELECT 1 FROM venues WHERE slug = 'library-hub');
 EOSQL
   echo "Venues seeded."
 fi

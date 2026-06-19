@@ -10,6 +10,7 @@ interface Venue {
   location: string
   status: string
   routerIp: string
+  activeSessions: number
 }
 
 export default function VenuesPage() {
@@ -84,6 +85,7 @@ export default function VenuesPage() {
                   <tr className="border-b border-border bg-surface-alt">
                     <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">Name</th>
                     <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">Location</th>
+                    <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">Active Sessions</th>
                     <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">Status</th>
                     <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">Router IP</th>
                   </tr>
@@ -93,9 +95,13 @@ export default function VenuesPage() {
                     <tr
                       key={v.id}
                       className="hover:bg-surface-alt cursor-pointer transition-colors"
+                      onClick={() => router.push(`/admin/venues/${v.id}`)}
                     >
                       <td className="px-6 py-4 text-sm font-medium text-text-primary">{v.name}</td>
                       <td className="px-6 py-4 text-sm text-text-secondary">{v.location}</td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm font-medium text-text-primary">{v.activeSessions}</span>
+                      </td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700">
                           {v.status}
