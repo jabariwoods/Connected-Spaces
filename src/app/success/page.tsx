@@ -12,6 +12,9 @@ function SuccessContent() {
   const duration = parseInt(searchParams.get('duration') || '3600')
   const isFree = searchParams.get('isFree') === 'true'
   const amount = searchParams.get('amount') || '0'
+  const paymentMethod = searchParams.get('paymentMethod') || ''
+  const transactionId = searchParams.get('transactionId') || ''
+  const returnStatus = searchParams.get('status') || 'success'
   const [timeLeft, setTimeLeft] = useState(duration)
 
   useEffect(() => {
@@ -114,6 +117,18 @@ function SuccessContent() {
                 <span className="text-white/50">Paid</span>
                 <span className="text-white font-bold text-warm-amber">{isFree ? 'Free trial' : `R${amount}`}</span>
               </div>
+              {paymentMethod && (
+                <div className="flex justify-between">
+                  <span className="text-white/50">Method</span>
+                  <span className="text-white font-medium capitalize">{paymentMethod}</span>
+                </div>
+              )}
+              {transactionId && (
+                <div className="flex justify-between">
+                  <span className="text-white/50">Transaction</span>
+                  <span className="text-white font-mono text-xs">{transactionId}</span>
+                </div>
+              )}
             </div>
 
             {/* Progress bar */}
