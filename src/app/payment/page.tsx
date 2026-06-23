@@ -15,29 +15,40 @@ function PaymentContent() {
   const pkgName = searchParams.get('name') || 'Package'
   const duration = searchParams.get('duration') || '3600'
 
-  const handleMpesa = async () => {
+  const handleMoPay = async () => {
     setLoading(true)
     setError('')
 
     try {
       const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
-      const phone = user?.phone || ''
+      const phone = user?.phone || 'unknown'
 
-      const res = await fetch('/api/payments/stk-push', {
+      // Create unique reference: CS_{packageId}_{phone}_{timestamp}
+      const reference = `CS_${packageId}_${phone.replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`
+
+      // The redirect URL where MoPay will send the user back
+      const baseUrl = window.location.origin
+      const redirectUrl = `${baseUrl}/api/payments/mopay/callback`
+
+      const res = await fetch('/api/payments/mopay/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          phone,
-          packageId,
-          amount: parseFloat(price),
+          amount: price,
+          reference,
+          redirectUrl,
+          description: `T Connect WiFi — ${pkgName}`,
+          customerName: user?.name || undefined,
         }),
       })
+
       const data = await res.json()
 
-      if (data.success) {
-        router.push(`/success?sessionId=mock-${Date.now()}&duration=${duration}&amount=${price}`)
+      if (data.success && data.paymentUrl) {
+        // Redirect user to MoPay hosted checkout
+        window.location.href = data.paymentUrl
       } else {
-        setError(data.error || 'Payment failed. Please try again.')
+        setError(data.error || 'Failed to create payment session')
       }
     } catch {
       setError('Connection error. Please try again.')
@@ -45,6 +56,10 @@ function PaymentContent() {
       setLoading(false)
     }
   }
+
+  // Check if there's a status/error in the URL (redirected back from MoPay)
+  const returnStatus = searchParams.get('status')
+  const returnError = searchParams.get('error')
 
   return (
     <div 
@@ -100,7 +115,7 @@ function PaymentContent() {
               Payment
             </h1>
             <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
-            <p className="text-white/60 text-sm">Choose how to pay</p>
+            <p className="text-white/60 text-sm">Complete your purchase</p>
           </div>
 
           <div className="glass-card-dark p-6 shadow-2xl animate-fade-up animate-fade-up-3 mb-6">
@@ -120,17 +135,25 @@ function PaymentContent() {
             </p>
           </div>
 
-          {error && (
+          {/* Error or return status messages */}
+          {(error || returnError) && (
             <div className="mb-5 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl">
-              {error}
+              {error || (returnStatus === 'failed' ? 'Payment failed. Please try again.' : returnError)}
             </div>
           )}
 
+          {returnStatus === 'cancelled' && (
+            <div className="mb-5 p-3 bg-amber-500/20 border border-amber-500/50 text-amber-200 text-sm rounded-xl">
+              Payment was cancelled. Select a payment method to try again.
+            </div>
+          )}
+
+          {/* MoPay payment button */}
           <div className="space-y-4 mb-8 animate-fade-up animate-fade-up-4">
             <button
-              onClick={handleMpesa}
+              onClick={handleMoPay}
               disabled={loading}
-              className="w-full p-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-warm-amber hover:bg-white/15 transition-all disabled:opacity-50 text-left shadow-lg group"
+              className="w-full p-4 bg-white/10 backdrop-blur-md rounded-xl border border-warm-amber/40 hover:border-warm-amber hover:bg-white/15 transition-all disabled:opacity-50 text-left shadow-lg group"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -140,8 +163,8 @@ function PaymentContent() {
                     </span>
                   </div>
                   <div>
-                    <p className="font-bold text-white group-hover:text-warm-amber transition-colors">M-Pesa</p>
-                    <p className="text-xs text-white/60">Pay with mobile money</p>
+                    <p className="font-bold text-white group-hover:text-warm-amber transition-colors">MoPay</p>
+                    <p className="text-xs text-white/60">M-Pesa · EcoCash · Card</p>
                   </div>
                 </div>
                 {loading ? (
@@ -154,22 +177,21 @@ function PaymentContent() {
               </div>
             </button>
 
-            <div className="bg-white/5 rounded-xl border border-white/10 opacity-50 p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
-                    <svg className="w-6 h-6 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-white/50">Card Payment</p>
-                    <p className="text-xs text-white/30">Visa / Mastercard</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold text-midnight-900 bg-warm-amber/60 px-2 py-0.5 rounded-sm uppercase tracking-widest">
-                  Coming Soon
-                </span>
+            <div className="flex items-center justify-center gap-3 text-xs text-white/40">
+              <div className="flex items-center justify-center h-5">
+                <img src="/mpesa.svg" alt="M-Pesa" className="h-full w-auto object-contain" />
+              </div>
+              <span>·</span>
+              <div className="flex items-center justify-center h-5">
+                <img src="/ecocash.svg" alt="EcoCash" className="h-full w-auto object-contain" />
+              </div>
+              <span>·</span>
+              <div className="flex items-center justify-center h-4">
+                <img src="/visa.svg" alt="Visa" className="h-full w-auto object-contain" />
+              </div>
+              <span>·</span>
+              <div className="flex items-center justify-center h-5">
+                <img src="/mastercard.svg" alt="Mastercard" className="h-full w-auto object-contain" />
               </div>
             </div>
           </div>
