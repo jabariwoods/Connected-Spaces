@@ -236,7 +236,7 @@ function PaymentContent() {
               <img src="/images/ottvoucher-logo.png" alt="OTT Voucher" className="h-5 w-auto object-contain" />
               <span className="text-xs text-white/40 uppercase tracking-widest">Redeem</span>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={voucherCode}
