@@ -125,18 +125,27 @@ function PaymentContent() {
     try {
       const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
       const phone = user?.phone || ''
-      const res = await fetch('/api/vouchers/redeem', {
+      const mac = sessionStorage.getItem('tconnect_mac') || 'auto'
+
+      const res = await fetch('/api/payments/ott', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: voucherCode.trim(), phone }),
+        body: JSON.stringify({
+          pin: voucherCode.trim(),
+          phone,
+          packageId,
+          price: priceStr,
+          duration,
+          deviceMac: mac,
+        }),
       })
       const data = await res.json()
       if (data.success) {
-        setVoucherMsg(`R${data.amount} added!`)
-        setVoucherCode('')
-        setBalance((b) => (b ?? 0) + data.amount)
+        router.push(
+          `/success?sessionId=${data.session.id}&duration=${duration}&amount=${data.voucherAmount || priceStr}&paymentMethod=voucher&isFree=false`,
+        )
       } else {
-        setVoucherMsg(data.error || 'Invalid code')
+        setVoucherMsg(data.error || 'Invalid voucher')
       }
     } catch {
       setVoucherMsg('Connection error')
@@ -234,14 +243,14 @@ function PaymentContent() {
           <div className="glass-card-dark p-4 mb-4 animate-fade-up animate-fade-up-4">
             <div className="flex items-center gap-2 mb-3">
               <img src="/images/ottvoucher-logo.png" alt="OTT Voucher" className="h-5 w-auto object-contain" />
-              <span className="text-xs text-white/40 uppercase tracking-widest">Redeem</span>
+              <span className="text-xs text-white/40 uppercase tracking-widest">Voucher Pay</span>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
-                placeholder="Enter code"
+                placeholder="Enter OTT PIN"
                 className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2.5 text-white text-sm placeholder-white/30 focus:outline-none focus:border-warm-amber transition-colors"
               />
               <button
@@ -250,7 +259,7 @@ function PaymentContent() {
                 className="px-4 py-2.5 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow transition-all disabled:opacity-50 uppercase tracking-widest text-xs whitespace-nowrap"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                {voucherLoading ? '...' : 'Redeem'}
+                {voucherLoading ? '...' : 'Pay'}
               </button>
             </div>
             {voucherMsg && (
@@ -306,7 +315,7 @@ function PaymentContent() {
               </button>
             )}
 
-            {/* MoPay payment button */}
+            {/* ponytail: MoPay commented out — OTT Voucher is current payment path. Uncomment when MoPay sandbox needed.
             <button
               onClick={handleMoPay}
               disabled={loading}
@@ -333,24 +342,8 @@ function PaymentContent() {
                 )}
               </div>
             </button>
+            */}
 
-            <div className="flex items-center justify-center gap-3 text-xs text-white/40">
-              <div className="flex items-center justify-center h-5">
-                <img src="/mpesa.svg" alt="M-Pesa" className="h-full w-auto object-contain" />
-              </div>
-              <span>·</span>
-              <div className="flex items-center justify-center h-5">
-                <img src="/ecocash.svg" alt="EcoCash" className="h-full w-auto object-contain" />
-              </div>
-              <span>·</span>
-              <div className="flex items-center justify-center h-4">
-                <img src="/visa.svg" alt="Visa" className="h-full w-auto object-contain" />
-              </div>
-              <span>·</span>
-              <div className="flex items-center justify-center h-5">
-                <img src="/mastercard.svg" alt="Mastercard" className="h-full w-auto object-contain" />
-              </div>
-            </div>
           </div>
 
           <button

@@ -1,0 +1,128 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { checkVoucher, remitVoucher } from '@/lib/ott'
+import { createSession } from '@/lib/session-store'
+import { createMikroTikClient } from '@/lib/mikrotik'
+import { listVenues } from '@/lib/db/venues'
+
+/**
+ * POST /api/payments/ott
+ *
+ * One-shot OTT voucher payment: validate PIN → redeem → create session.
+ *
+ * Body: { pin, packageId, price, duration, phone, deviceMac? }
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const { pin, packageId, price, duration, phone, deviceMac } =
+      await request.json()
+
+    if (!pin || !packageId || !price || !duration || !phone) {
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields: pin, packageId, price, duration, phone' },
+        { status: 400 },
+      )
+    }
+
+    // 1. Validate voucher
+    const check = await checkVoucher(pin)
+
+    if (!check.success) {
+      return NextResponse.json(
+        { success: false, error: check.message || 'Invalid voucher PIN' },
+        { status: 400 },
+      )
+    }
+
+    const voucherValue = parseFloat(check.value || '0')
+    const priceNum = parseFloat(price)
+
+    if (voucherValue < priceNum) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Insufficient voucher value. Voucher: R${voucherValue}, Price: R${price}`,
+        },
+        { status: 400 },
+      )
+    }
+
+    // 2. Redeem exact amount
+    const phoneClean = phone.replace(/[^a-zA-Z0-9]/g, '').slice(-10)
+    const uniqueRef = `CS_${packageId.slice(0, 8)}_${phoneClean}_${Date.now()}`
+
+    const remit = await remitVoucher({
+      pin,
+      amount: price,
+      mobile: phone,
+      uniqueReference: uniqueRef,
+    })
+
+    if (!remit.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: remit.message || 'Voucher redemption failed',
+          errorCode: remit.errorCode,
+        },
+        { status: 400 },
+      )
+    }
+
+    // 3. Find active venue
+    const venues = await listVenues()
+    const venue =
+      venues.find((v) => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
+      venues.find((v) => v.isActive) ||
+      venues[0]
+
+    // 4. Create DB session
+    const session = await createSession({
+      phone,
+      packageId,
+      venueId: venue?.id,
+      deviceMac,
+      durationSeconds: parseInt(duration, 10) || 3600,
+      status: 'pending',
+    })
+
+    // 5. Authorize on MikroTik (fire and forget — session is created either way)
+    if (venue?.routerIp && venue.routerUsername) {
+      try {
+        const client = createMikroTikClient({
+          host: venue.routerIp,
+          username: venue.routerUsername,
+          password: venue.routerPassword || '',
+        })
+
+        const result = await client.authorizeUser({
+          macAddress: deviceMac || 'auto',
+          durationSeconds: parseInt(duration, 10) || 3600,
+          userId: session.id,
+        })
+
+        if (result.success) {
+          const { updateSessionStatus } = await import('@/lib/session-store')
+          await updateSessionStatus(session.id, 'active')
+        }
+      } catch (err) {
+        // Log but don't fail — session exists in DB, user can retry
+        const message = err instanceof Error ? err.message : String(err)
+        console.error('[OTT] MikroTik authorization failed:', message)
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      session,
+      voucherAmount: remit.voucherAmount,
+      voucherBalance: remit.voucherBalance,
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('[OTT Payment]', message)
+    return NextResponse.json(
+      { success: false, error: 'Payment processing failed' },
+      { status: 500 },
+    )
+  }
+}
