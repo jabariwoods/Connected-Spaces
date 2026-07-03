@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 
@@ -9,11 +9,35 @@ function PaymentContent() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [balance, setBalance] = useState<number | null>(null)
+  const [creditLoading, setCreditLoading] = useState(false)
+  const [voucherCode, setVoucherCode] = useState('')
+  const [voucherMsg, setVoucherMsg] = useState('')
+  const [voucherLoading, setVoucherLoading] = useState(false)
 
   const packageId = searchParams.get('packageId') || ''
-  const price = searchParams.get('price') || '0'
+  const price = parseFloat(searchParams.get('price') || '0')
+  const priceStr = searchParams.get('price') || '0'
   const pkgName = searchParams.get('name') || 'Package'
   const duration = searchParams.get('duration') || '3600'
+
+  // Fetch user balance on mount
+  useEffect(() => {
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      const phone = user?.phone || ''
+      if (phone) {
+        fetch(`/api/users/balance?phone=${encodeURIComponent(phone)}`)
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.success) setBalance(data.balance)
+          })
+          .catch(() => {})
+      }
+    } catch {
+      // sessionStorage not available
+    }
+  }, [])
 
   const handleMoPay = async () => {
     setLoading(true)
@@ -34,7 +58,7 @@ function PaymentContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: price,
+          amount: priceStr,
           reference,
           redirectUrl,
           description: `T Connect WiFi — ${pkgName}`,
@@ -57,9 +81,75 @@ function PaymentContent() {
     }
   }
 
+  const handleCreditPay = async () => {
+    setCreditLoading(true)
+    setError('')
+
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      const phone = user?.phone || ''
+      const mac = sessionStorage.getItem('tconnect_mac') || 'auto'
+
+      const res = await fetch('/api/payments/credit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone,
+          packageId,
+          duration: parseInt(duration),
+          deviceMac: mac,
+        }),
+      })
+
+      const data = await res.json()
+
+      if (data.success) {
+        setBalance(data.newBalance)
+        router.push(
+          `/success?sessionId=${data.session.id}&duration=${duration}&amount=${priceStr}&paymentMethod=credit&isFree=false`,
+        )
+      } else {
+        setError(data.error || 'Payment failed')
+      }
+    } catch {
+      setError('Connection error. Please try again.')
+    } finally {
+      setCreditLoading(false)
+    }
+  }
+
+  const handleRedeemVoucher = async () => {
+    if (!voucherCode.trim()) return
+    setVoucherLoading(true)
+    setVoucherMsg('')
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      const phone = user?.phone || ''
+      const res = await fetch('/api/vouchers/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: voucherCode.trim(), phone }),
+      })
+      const data = await res.json()
+      if (data.success) {
+        setVoucherMsg(`R${data.amount} added!`)
+        setVoucherCode('')
+        setBalance((b) => (b ?? 0) + data.amount)
+      } else {
+        setVoucherMsg(data.error || 'Invalid code')
+      }
+    } catch {
+      setVoucherMsg('Connection error')
+    } finally {
+      setVoucherLoading(false)
+    }
+  }
+
   // Check if there's a status/error in the URL (redirected back from MoPay)
   const returnStatus = searchParams.get('status')
   const returnError = searchParams.get('error')
+
+  const canUseCredit = balance !== null && balance >= price
 
   return (
     <div 
@@ -125,7 +215,7 @@ function PaymentContent() {
             <div className="flex items-center justify-between mb-2 mt-4">
               <span className="text-white font-medium">{pkgName}</span>
               <span className="text-xl font-bold text-warm-amber" style={{ fontFamily: 'var(--font-display)' }}>
-                R{price}
+                R{priceStr}
               </span>
             </div>
             <p className="text-xs text-white/50">
@@ -133,6 +223,41 @@ function PaymentContent() {
                 ? `${Math.floor(parseInt(duration) / 86400)} day${parseInt(duration) >= 172800 ? 's' : ''} access`
                 : `${Math.floor(parseInt(duration) / 3600)} hour${parseInt(duration) >= 7200 ? 's' : ''} access`}
             </p>
+            {balance !== null && (
+              <p className="text-xs text-white/40 mt-3 pt-3 border-t border-white/10">
+                Balance: <span className="text-warm-amber font-semibold">R{balance.toFixed(2)}</span>
+              </p>
+            )}
+          </div>
+
+          {/* Voucher redeem — ponytail: redeem right at checkout */}
+          <div className="glass-card-dark p-4 mb-4 animate-fade-up animate-fade-up-4">
+            <div className="flex items-center gap-2 mb-3">
+              <img src="/images/ottvoucher-logo.png" alt="OTT Voucher" className="h-5 w-auto object-contain" />
+              <span className="text-xs text-white/40 uppercase tracking-widest">Redeem</span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={voucherCode}
+                onChange={(e) => setVoucherCode(e.target.value)}
+                placeholder="Enter code"
+                className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2.5 text-white text-sm placeholder-white/30 focus:outline-none focus:border-warm-amber transition-colors"
+              />
+              <button
+                onClick={handleRedeemVoucher}
+                disabled={voucherLoading || !voucherCode.trim()}
+                className="px-4 py-2.5 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow transition-all disabled:opacity-50 uppercase tracking-widest text-xs whitespace-nowrap"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {voucherLoading ? '...' : 'Redeem'}
+              </button>
+            </div>
+            {voucherMsg && (
+              <p className={`mt-2 text-xs ${voucherMsg.includes('added') ? 'text-success' : 'text-red-400'}`}>
+                {voucherMsg}
+              </p>
+            )}
           </div>
 
           {/* Error or return status messages */}
@@ -148,8 +273,40 @@ function PaymentContent() {
             </div>
           )}
 
-          {/* MoPay payment button */}
+          {/* Payment method buttons */}
           <div className="space-y-4 mb-8 animate-fade-up animate-fade-up-4">
+
+            {/* Pay with Credit — shown only if balance >= price */}
+            {canUseCredit && (
+              <button
+                onClick={handleCreditPay}
+                disabled={creditLoading}
+                className="w-full p-4 bg-white/10 backdrop-blur-md rounded-xl border border-success/40 hover:border-success hover:bg-white/15 transition-all disabled:opacity-50 text-left shadow-lg group"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-success/20 rounded-xl flex items-center justify-center border border-success/50 shadow-[0_0_10px_rgba(22,163,74,0.2)]">
+                      <svg className="w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-bold text-white group-hover:text-success transition-colors">Pay with Credit</p>
+                      <p className="text-xs text-white/60">Balance: R{balance.toFixed(2)}</p>
+                    </div>
+                  </div>
+                  {creditLoading ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-success border-t-transparent" />
+                  ) : (
+                    <svg className="w-5 h-5 text-white/40 group-hover:text-success transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                    </svg>
+                  )}
+                </div>
+              </button>
+            )}
+
+            {/* MoPay payment button */}
             <button
               onClick={handleMoPay}
               disabled={loading}

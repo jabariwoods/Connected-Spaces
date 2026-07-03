@@ -23,6 +23,14 @@ export default function PackagesPage() {
   const router = useRouter()
   const [clientMac, setClientMac] = useState<string>('')
 
+  // ponytail: must be logged in to see packages
+  useEffect(() => {
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      if (!user?.phone) router.replace('/login')
+    } catch { router.replace('/login') }
+  }, [router])
+
   // Capture MAC address from hotspot redirect URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -125,7 +133,15 @@ export default function PackagesPage() {
         </div>
 
         {/* Partner badge — right */}
-        <div className="animate-fade-up animate-fade-up-1 text-right hidden sm:block">
+        <div className="animate-fade-up animate-fade-up-1 flex items-start gap-4">
+          <button
+            onClick={() => router.push('/account')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Account
+          </button>
+          <div className="text-right hidden sm:block">
           <p
             className="text-white font-bold text-sm tracking-widest uppercase leading-none"
             style={{ fontFamily: 'var(--font-display)' }}
@@ -135,6 +151,7 @@ export default function PackagesPage() {
           <p className="text-white/50 text-[10px] tracking-wider uppercase mt-0.5">
             Authorised Reseller
           </p>
+        </div>
         </div>
       </header>
 

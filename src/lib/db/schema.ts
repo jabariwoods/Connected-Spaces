@@ -48,6 +48,7 @@ export const users = pgTable('users', {
   otpCode: text('otp_code'),           // current OTP
   otpExpiresAt: timestamp('otp_expires_at'), // OTP expiry
   isVerified: boolean('is_verified').default(false).notNull(),
+  balance: decimal('balance', { precision: 10, scale: 2 }).default('0.00').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -86,6 +87,19 @@ export const payments = pgTable('payments', {
   status: text('status').default('pending').notNull(), // pending | completed | failed | refunded
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+// ── Vouchers ────────────────────────────────────────────
+// ponytail: simple code → value mapping. Add expiry, multiple-use,
+// or batch generation when vouchers become a product.
+export const vouchers = pgTable('vouchers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  code: text('code').notNull().unique(),
+  value: decimal('value', { precision: 10, scale: 2 }).notNull(),
+  isUsed: boolean('is_used').default(false).notNull(),
+  usedAt: timestamp('used_at'),
+  usedBy: uuid('used_by').references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
 // ── Admin Users ────────────────────────────────────────

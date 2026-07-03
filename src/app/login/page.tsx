@@ -104,7 +104,8 @@ export default function LoginPage() {
       const data = await res.json()
 
       if (data.success) {
-        router.push('/packages')
+        sessionStorage.setItem('tconnect_user', JSON.stringify(data.user))
+        router.push('/account')
       } else {
         setError(data.error || 'Invalid OTP')
       }
