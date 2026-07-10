@@ -20,6 +20,7 @@ export default function PackagesPage() {
   const [loading, setLoading] = useState(true)
   const [activating, setActivating] = useState(false)
   const [error, setError] = useState('')
+  const [balance, setBalance] = useState<number | null>(null)
   const router = useRouter()
   const [clientMac, setClientMac] = useState<string>('')
 
@@ -30,6 +31,20 @@ export default function PackagesPage() {
       if (!user?.phone) router.replace('/login')
     } catch { router.replace('/login') }
   }, [router])
+
+  // ponytail: fetch balance to show available credit
+  useEffect(() => {
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      const phone = user?.phone || ''
+      if (phone) {
+        fetch(`/api/users/balance?phone=${encodeURIComponent(phone)}`)
+          .then(r => r.json())
+          .then(data => { if (data.success) setBalance(data.balance) })
+          .catch(() => {})
+      }
+    } catch {}
+  }, [])
 
   // Capture MAC address from hotspot redirect URL
   useEffect(() => {
@@ -135,6 +150,13 @@ export default function PackagesPage() {
         {/* Partner badge — right */}
         <div className="animate-fade-up animate-fade-up-1 flex items-start gap-4">
           <button
+            onClick={() => router.push('/active')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Active
+          </button>
+          <button
             onClick={() => router.push('/account')}
             className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
             style={{ fontFamily: 'var(--font-display)' }}
@@ -179,7 +201,16 @@ export default function PackagesPage() {
             </div>
           )}
 
-          <div className="space-y-3 mb-8 animate-fade-up animate-fade-up-3">
+          {balance !== null && balance > 0 && (
+            <div className="glass-card-dark p-3 mb-4 flex items-center justify-between animate-fade-up animate-fade-up-2">
+              <span className="text-xs text-white/50 uppercase tracking-widest">Credit</span>
+              <span className="text-lg font-bold text-warm-amber" style={{ fontFamily: 'var(--font-display)' }}>
+                R{balance.toFixed(2)}
+              </span>
+            </div>
+          )}
+
+          <div className={`space-y-3 mb-8 animate-fade-up animate-fade-up-3`}>
             {packages.map((pkg) => (
               <button
                 key={pkg.id}

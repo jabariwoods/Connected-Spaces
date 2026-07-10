@@ -126,6 +126,22 @@ export default function AccountPage() {
         <div className="animate-fade-up animate-fade-up-1">
           <Image src="/Tconnect_white.avif" alt="T-Connect logo" width={120} height={38} priority className="object-contain" style={{ height: 'auto' }} />
         </div>
+        <div className="animate-fade-up animate-fade-up-1 flex items-start gap-4">
+          <button
+            onClick={() => router.push('/active')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Active
+          </button>
+          <button
+            onClick={() => router.push('/packages')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Packages
+          </button>
+        </div>
       </header>
 
       <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">

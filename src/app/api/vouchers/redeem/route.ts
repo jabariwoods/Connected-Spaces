@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/db'
+import { checkVoucher, remitVoucher as ottRemit } from '@/lib/ott'
 
 /**
  * POST /api/vouchers/redeem
  *
- * Validates a voucher code and credits the user's balance.
- * Atomic claim — concurrent requests won't double-spend.
+ * Redeems an OTT voucher PIN and credits the user's balance.
+ * For full value only — OTT test vouchers don't allow partial redemption.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -19,9 +20,9 @@ export async function POST(request: NextRequest) {
 
     const db = getDb()
 
-    // Find user
+    // Find verified user
     const [userRow] = await db.sql<Record<string, unknown>[]>`
-      SELECT id FROM users WHERE phone = ${phone} LIMIT 1
+      SELECT id FROM users WHERE phone = ${phone} AND is_verified = true LIMIT 1
     `
     if (!userRow) {
       return NextResponse.json(
@@ -31,37 +32,49 @@ export async function POST(request: NextRequest) {
     }
     const userId = String(userRow.id)
 
-    // Atomic claim: UPDATE returns row only if code is unused
-    // ponytail: row-level lock on vouchers row via UPDATE ... WHERE is_used = false.
-    // Fine for single instances. Add explicit SELECT ... FOR UPDATE if contention appears.
-    const [voucher] = await db.sql<Record<string, unknown>[]>`
-      UPDATE vouchers
-      SET is_used = true, used_at = now(), used_by = ${userId}
-      WHERE code = ${code} AND is_used = false
-      RETURNING id, code, CAST(value AS numeric) AS value
-    `
-
-    if (!voucher) {
+    // Validate with OTT API
+    const check = await checkVoucher(code)
+    if (!check.success) {
       return NextResponse.json(
-        { success: false, error: 'Invalid or already used voucher' },
+        { success: false, error: check.message || 'Invalid or already used voucher' },
         { status: 400 },
       )
     }
-    const voucherValue = String(voucher.value)
 
-    // Credit user
+    const fullValue = check.value || '0'
+
+    // Remit full value on OTT
+    // ponytail: unique reference ties to phone so CheckRemitVoucher works on retry
+    const phoneClean = phone.replace(/[^a-zA-Z0-9]/g, '').slice(-10)
+    const uniqueRef = `ACC_${phoneClean}_${Date.now()}`
+
+    const remit = await ottRemit({
+      pin: code,
+      amount: fullValue,
+      mobile: phone,
+      uniqueReference: uniqueRef,
+    })
+
+    if (!remit.success) {
+      return NextResponse.json(
+        { success: false, error: remit.message || 'Redemption failed', errorCode: remit.errorCode },
+        { status: 400 },
+      )
+    }
+
+    // Credit user balance
     await db.sql`
-      UPDATE users SET balance = balance + ${voucherValue}
+      UPDATE users SET balance = balance + ${fullValue}
       WHERE id = ${userId}
     `
 
     // Log payment
     await db.sql`
       INSERT INTO payments (user_id, amount, currency, provider, provider_ref, status)
-      VALUES (${userId}, ${voucherValue}, 'LSL', 'voucher', ${code}, 'completed')
+      VALUES (${userId}, ${fullValue}, 'LSL', 'ott_voucher', ${code}, 'completed')
     `
 
-    return NextResponse.json({ success: true, amount: Number(voucherValue) })
+    return NextResponse.json({ success: true, amount: Number(fullValue) })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('[Voucher Redeem]', message)
