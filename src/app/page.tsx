@@ -1,7 +1,20 @@
+'use client'
+
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
 export default function LandingPage() {
+  const router = useRouter()
+
+  // ponytail: if user has a session, skip the landing page
+  useEffect(() => {
+    try {
+      const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+      if (user?.phone) router.replace('/account')
+    } catch { /* sessionStorage not available */ }
+  }, [router])
   return (
     <div className="bg-midnight-900">
 

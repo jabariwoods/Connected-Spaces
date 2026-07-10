@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/db'
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
     const db = getDb()
+    const sessionId = request.nextUrl.searchParams.get('sessionId')
+
+    // ponytail: if sessionId provided, return single session
+    if (sessionId) {
+      const { getSessionById } = await import('@/lib/session-store')
+      const session = await getSessionById(sessionId)
+      if (!session) {
+        return NextResponse.json({ success: false, error: 'Session not found' }, { status: 404 })
+      }
+      return NextResponse.json({ success: true, session })
+    }
 
     const rows = await db.sql<Record<string, unknown>[]>`
       SELECT

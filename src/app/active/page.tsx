@@ -24,32 +24,57 @@ function ActiveContent() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!sessionId) {
-      setError('No session ID provided')
-      setLoading(false)
-      return
-    }
+    if (sessionId) {
+      // Specific session by ID
+      fetch(`/api/sessions?sessionId=${sessionId}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.success && data.session) {
+            setSession(mapSession(data.session))
+          } else {
+            setError(data.error || 'Session not found')
+          }
+        })
+        .catch(() => setError('Failed to load session'))
+        .finally(() => setLoading(false))
+    } else {
+      // Find latest active session for current user
+      try {
+        const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+        const phone = user?.phone || ''
+        if (!phone) { setError('Not logged in'); setLoading(false); return }
 
-    fetch(`/api/sessions?sessionId=${sessionId}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.success && data.session) {
-          setSession({
-            id: data.session.id,
-            venueName: data.session.venueName || 'T Connect Office',
-            packageName: data.session.packageName || 'Free Trial',
-            amount: data.session.amount === 0 ? 'Free' : `R${data.session.amount}`,
-            status: data.session.status || 'active',
-            startedAt: data.session.startedAt,
-            expiresAt: data.session.expiresAt,
+        fetch(`/api/sessions`)
+          .then(r => r.json())
+          .then(data => {
+            if (!data.success) { setError('Failed to load sessions'); setLoading(false); return }
+            const sessions = (data.sessions || [])
+              .filter((s: any) => s.phone === phone)
+              .sort((a: any, b: any) => new Date(b.createdAt || b.startedAt).getTime() - new Date(a.createdAt || a.startedAt).getTime())
+            const active = sessions.find((s: any) => s.status === 'active' || s.status === 'pending')
+            if (active) {
+              setSession(mapSession(active))
+            } else {
+              setError('No active session found')
+            }
           })
-        } else {
-          setError(data.error || 'Session not found')
-        }
-      })
-      .catch(() => setError('Failed to load session'))
-      .finally(() => setLoading(false))
+          .catch(() => setError('Failed to load sessions'))
+          .finally(() => setLoading(false))
+      } catch { setError('Not logged in'); setLoading(false) }
+    }
   }, [sessionId])
+
+  function mapSession(s: any): SessionData {
+    return {
+      id: s.id,
+      venueName: s.venueName || 'T Connect Office',
+      packageName: s.packageName || 'Free Trial',
+      amount: s.amount === 0 || s.amount === '0' ? 'Free' : `R${s.amount}`,
+      status: s.status || 'active',
+      startedAt: s.startedAt,
+      expiresAt: s.expiresAt,
+    }
+  }
 
   useEffect(() => {
     if (!session) return
@@ -101,6 +126,22 @@ function ActiveContent() {
             style={{ height: 'auto' }}
           />
         </div>
+        <div className="animate-fade-up animate-fade-up-1 flex items-start gap-4">
+          <button
+            onClick={() => router.push('/packages')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Packages
+          </button>
+          <button
+            onClick={() => router.push('/account')}
+            className="text-white/50 hover:text-warm-amber text-xs uppercase tracking-widest transition-colors mt-1"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Account
+          </button>
+        </div>
       </header>
 
       <main className="relative z-10 flex-1 px-6 pt-8 pb-12 md:px-10 flex flex-col">
@@ -109,14 +150,22 @@ function ActiveContent() {
           {error ? (
             <div className="glass-card-dark p-6 animate-fade-up animate-fade-up-2 text-center">
               <h1 className="text-xl font-bold text-white uppercase tracking-wide mb-4">
-                Session Error
+                No Active Session
               </h1>
-              <p className="text-red-200/80 text-sm">{error}</p>
+              <p className="text-white/60 text-sm mb-6">{error === 'No active session found' ? 'You don\'t have an active session right now.' : error}</p>
               <button
-                onClick={() => router.push('/')}
-                className="mt-6 w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl uppercase tracking-widest text-sm"
+                onClick={() => router.push('/packages')}
+                className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl uppercase tracking-widest text-sm mb-3"
+                style={{ fontFamily: 'var(--font-display)' }}
               >
-                Go Home
+                Buy Access
+              </button>
+              <button
+                onClick={() => router.push('/account')}
+                className="w-full py-3 text-xs text-white/50 hover:text-white uppercase tracking-widest transition-colors"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                My Account
               </button>
             </div>
           ) : (
