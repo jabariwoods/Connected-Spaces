@@ -11,12 +11,14 @@ const formatPhoneDisplay = (digits: string) => {
 }
 
 export default function LoginPage() {
-  const [step, setStep] = useState<'phone' | 'otp'>('phone')
+  const [step, setStep] = useState<'phone' | 'otp' | 'free'>('phone')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [loading, setLoading] = useState(false)
   const [devOtp, setDevOtp] = useState('')
   const [error, setError] = useState('')
+  const [venueFree, setVenueFree] = useState(false)
+  const [venueName, setVenueName] = useState('')
   const router = useRouter()
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -34,6 +36,17 @@ export default function LoginPage() {
     const venue = params.get('venue')
     if (venue) {
       sessionStorage.setItem('tconnect_venue', venue)
+      // ponytail: check if this venue is in free event mode — skip login if so
+      fetch(`/api/venues/${venue}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.success && data.venue?.freeEventMode) {
+            setVenueFree(true)
+            setVenueName(data.venue.name)
+            setStep('free')
+          }
+        })
+        .catch(() => {})
     }
   }, [])
 
@@ -136,6 +149,39 @@ export default function LoginPage() {
     }
   }
 
+  const handleConnectFree = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      // ponytail: anonymous user for event venues — random ID-based phone
+      const anonPhone = `+2669${Date.now().toString(36).slice(-7)}`
+      const res = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: anonPhone }),
+      })
+      const data = await res.json()
+      if (!data.success) { setError('Connection failed'); return }
+
+      const verifyRes = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: anonPhone, otp: data.otp }),
+      })
+      const verifyData = await verifyRes.json()
+      if (!verifyData.success) { setError('Connection failed'); return }
+
+      sessionStorage.setItem('tconnect_user', JSON.stringify(verifyData.user))
+
+      const venueSlug = sessionStorage.getItem('tconnect_venue')
+      router.push(`/packages?venue=${venueSlug}`)
+    } catch {
+      setError('Network error. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div 
       className="min-h-screen flex flex-col bg-midnight-900 relative"
@@ -191,7 +237,7 @@ export default function LoginPage() {
             </h1>
             <span className="hero-rule mx-auto mt-3 mb-2" aria-hidden="true" />
             <p className="text-white/60 text-sm">
-              {step === 'phone' ? 'Verify your number to start' : 'Enter the code sent to your phone'}
+              {step === 'phone' ? 'Verify your number to start' : step === 'otp' ? 'Enter the code sent to your phone' : 'Free WiFi — no login needed'}
             </p>
           </div>
 
@@ -234,7 +280,7 @@ export default function LoginPage() {
                   {loading ? 'Sending...' : 'Send OTP'}
                 </button>
               </>
-            ) : (
+            ) : step === 'otp' ? (
               <>
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-white/60 mb-3 uppercase tracking-wider text-xs text-center">
@@ -284,6 +330,31 @@ export default function LoginPage() {
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   ← Change phone number
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="text-center mb-6">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <h2 className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-display)' }}>
+                    Free WiFi
+                  </h2>
+                  <p className="text-white/60 text-sm mt-1">
+                    {venueName || 'This venue'} is on free WiFi mode today.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleConnectFree}
+                  disabled={loading}
+                  className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {loading ? 'Connecting...' : 'Connect Now — Free'}
                 </button>
               </>
             )}
