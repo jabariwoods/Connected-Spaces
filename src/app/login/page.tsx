@@ -19,6 +19,10 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [venueFree, setVenueFree] = useState(false)
   const [venueName, setVenueName] = useState('')
+  const [freeName, setFreeName] = useState('')
+  const [freeSurname, setFreeSurname] = useState('')
+  const [freePhone, setFreePhone] = useState('')
+  const [freeEmail, setFreeEmail] = useState('')
   const router = useRouter()
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -150,15 +154,18 @@ export default function LoginPage() {
   }
 
   const handleConnectFree = async () => {
+    if (!freeName.trim() || !freeSurname.trim() || !freePhone.trim()) {
+      setError('Name, surname, and phone are required')
+      return
+    }
     setLoading(true)
     setError('')
     try {
-      // ponytail: anonymous user for event venues — random ID-based phone
-      const anonPhone = `+2669${Date.now().toString(36).slice(-7)}`
+      const fullPhone = `+266${freePhone.replace(/[^0-9]/g, '')}`
       const res = await fetch('/api/auth/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: anonPhone }),
+        body: JSON.stringify({ phone: fullPhone }),
       })
       const data = await res.json()
       if (!data.success) { setError('Connection failed'); return }
@@ -166,7 +173,7 @@ export default function LoginPage() {
       const verifyRes = await fetch('/api/auth/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: anonPhone, otp: data.otp }),
+        body: JSON.stringify({ phone: fullPhone, otp: data.otp }),
       })
       const verifyData = await verifyRes.json()
       if (!verifyData.success) { setError('Connection failed'); return }
@@ -174,7 +181,29 @@ export default function LoginPage() {
       sessionStorage.setItem('tconnect_user', JSON.stringify(verifyData.user))
 
       const venueSlug = sessionStorage.getItem('tconnect_venue')
-      router.push(`/packages?venue=${venueSlug}`)
+      const pkgRes = await fetch(`/api/packages?venue=${venueSlug}`)
+      const pkgData = await pkgRes.json()
+      const freePkg = pkgData.packages?.find((p: any) => p.isFree)
+      if (!freePkg) { setError('Free package not found'); return }
+
+      const sessionRes = await fetch('/api/sessions/start-free', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: fullPhone,
+          packageId: freePkg.id,
+          duration: freePkg.duration,
+          name: `${freeName.trim()} ${freeSurname.trim()}`,
+          email: freeEmail.trim() || undefined,
+          venueSlug,
+        }),
+      })
+      const sessionData = await sessionRes.json()
+      if (sessionData.success) {
+        router.push(`/success?sessionId=${sessionData.session.id}&duration=${freePkg.duration}&amount=0&isFree=true`)
+      } else {
+        setError(sessionData.error || 'Failed to start session')
+      }
     } catch {
       setError('Network error. Please try again.')
     } finally {
@@ -334,27 +363,59 @@ export default function LoginPage() {
               </>
             ) : (
               <>
-                <div className="text-center mb-6">
-                  <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="text-center mb-5">
+                  <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <h2 className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                    Free WiFi
-                  </h2>
-                  <p className="text-white/60 text-sm mt-1">
-                    {venueName || 'This venue'} is on free WiFi mode today.
-                  </p>
+                  <p className="text-white/60 text-xs">{venueName || 'This venue'} — Free WiFi</p>
                 </div>
+
+                <div className="space-y-3 mb-4">
+                  <div className="flex gap-2">
+                    <input
+                      value={freeName}
+                      onChange={e => setFreeName(e.target.value)}
+                      placeholder="Name"
+                      className="w-1/2 px-3 py-2.5 bg-white/10 border border-white/10 rounded-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/30 backdrop-blur-sm"
+                    />
+                    <input
+                      value={freeSurname}
+                      onChange={e => setFreeSurname(e.target.value)}
+                      placeholder="Surname"
+                      className="w-1/2 px-3 py-2.5 bg-white/10 border border-white/10 rounded-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/30 backdrop-blur-sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-0">
+                    <div className="bg-white/5 border border-white/10 rounded-l-xl px-3 py-2.5 text-sm text-white/50 font-mono border-r-0 shrink-0">+266</div>
+                    <input
+                      value={freePhone}
+                      onChange={e => setFreePhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+                      placeholder="50 123 456"
+                      className="flex-1 px-3 py-2.5 bg-white/10 border border-white/10 rounded-r-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/30 backdrop-blur-sm"
+                    />
+                  </div>
+                  <input
+                    value={freeEmail}
+                    onChange={e => setFreeEmail(e.target.value)}
+                    placeholder="Email (optional)"
+                    type="email"
+                    className="w-full px-3 py-2.5 bg-white/10 border border-white/10 rounded-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/30 backdrop-blur-sm"
+                  />
+                </div>
+
+                {error && (
+                  <div className="mb-4 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl">{error}</div>
+                )}
 
                 <button
                   onClick={handleConnectFree}
                   disabled={loading}
-                  className="w-full py-4 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
+                  className="w-full py-3.5 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-warm-amber/20 uppercase tracking-widest text-sm"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  {loading ? 'Connecting...' : 'Connect Now — Free'}
+                  {loading ? 'Connecting...' : 'Connect — Free'}
                 </button>
               </>
             )}
