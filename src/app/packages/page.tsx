@@ -21,6 +21,8 @@ export default function PackagesPage() {
   const [activating, setActivating] = useState(false)
   const [error, setError] = useState('')
   const [balance, setBalance] = useState<number | null>(null)
+  const [venueSlug, setVenueSlug] = useState('')
+  const [venueName, setVenueName] = useState('')
   const router = useRouter()
   const [clientMac, setClientMac] = useState<string>('')
 
@@ -56,15 +58,25 @@ export default function PackagesPage() {
     }
   }, [])
 
+  // Capture venue from sessionStorage (set by login page from URL)
   useEffect(() => {
-    fetch('/api/packages')
+    const slug = sessionStorage.getItem('tconnect_venue') || ''
+    setVenueSlug(slug)
+  }, [])
+
+  useEffect(() => {
+    const apiUrl = venueSlug ? `/api/packages?venue=${venueSlug}` : '/api/packages'
+    fetch(apiUrl)
       .then(r => r.json())
       .then(data => {
-        if (data.success) setPackages(data.packages)
+        if (data.success) {
+          setPackages(data.packages)
+          if (data.venueName) setVenueName(data.venueName)
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false))
-  }, [])
+  }, [venueSlug])
 
   const handleContinue = async () => {
     if (!selected) return
@@ -88,6 +100,7 @@ export default function PackagesPage() {
             packageId: pkg.id,
             duration: pkg.duration,
             deviceMac: clientMac || sessionStorage.getItem('tconnect_mac') || 'auto',
+            venueSlug: sessionStorage.getItem('tconnect_venue') || undefined,
           }),
         })
 
@@ -186,12 +199,11 @@ export default function PackagesPage() {
               className="text-4xl md:text-5xl font-bold text-white uppercase leading-[1.05]" 
               style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}
             >
-              Choose<br />
-              <span className="text-warm-amber">Access</span>
+              {venueName ? venueName : <>Choose<br /><span className="text-warm-amber">Access</span></>}
             </h1>
             <span className="hero-rule mt-4 mb-3" aria-hidden="true" />
             <p className="text-white/70 text-base" style={{ fontFamily: 'var(--font-body)' }}>
-              Select an internet package to continue.
+              {venueName ? 'Select a package for this venue.' : 'Select an internet package to continue.'}
             </p>
           </div>
 
@@ -211,7 +223,48 @@ export default function PackagesPage() {
           )}
 
           <div className={`space-y-3 mb-8 animate-fade-up animate-fade-up-3`}>
-            {packages.map((pkg) => (
+            {packages.length === 0 && !loading ? (
+              <div className="glass-card-dark p-6 text-center">
+                <p className="text-white/60 text-sm mb-4">
+                  {venueName 
+                    ? `${venueName} offers free access — no packages needed.` 
+                    : 'No packages available for this venue.'}
+                </p>
+                {venueName && (
+                  <button
+                    onClick={async () => {
+                      setActivating(true)
+                      try {
+                        const user = JSON.parse(sessionStorage.getItem('tconnect_user') || '{}')
+                        const res = await fetch('/api/sessions/start-free', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            phone: user?.phone || '',
+                            deviceMac: clientMac || sessionStorage.getItem('tconnect_mac') || 'auto',
+                            venueSlug: sessionStorage.getItem('tconnect_venue') || undefined,
+                            duration: 1800,
+                          }),
+                        })
+                        const data = await res.json()
+                        if (data.success) {
+                          router.push(`/success?sessionId=${data.session.id}&duration=1800&amount=0&isFree=true`)
+                        } else {
+                          setError(data.error || 'Failed')
+                        }
+                      } catch { setError('Connection error') }
+                      finally { setActivating(false) }
+                    }}
+                    disabled={activating}
+                    className="py-3 px-6 bg-warm-amber text-midnight-900 font-bold rounded-xl hover:bg-warm-amber-glow transition-all disabled:opacity-50 uppercase tracking-widest text-sm"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {activating ? 'Connecting...' : 'Connect Now — Free'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              packages.map((pkg) => (
               <button
                 key={pkg.id}
                 onClick={() => setSelected(pkg.id)}
@@ -263,7 +316,8 @@ export default function PackagesPage() {
                   </div>
                 )}
               </button>
-            ))}
+            ))
+            )}
           </div>
 
           <div className="animate-fade-up animate-fade-up-4">

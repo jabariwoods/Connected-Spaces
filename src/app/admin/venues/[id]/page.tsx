@@ -41,6 +41,8 @@ export default function VenueDetailPage() {
     location: string
     routerIp: string
     status: string
+    freeEventMode: boolean
+    freeEventHours: number
     createdAt: string
   } | null>(null)
 
@@ -55,6 +57,7 @@ export default function VenueDetailPage() {
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('adminAuth')
@@ -78,6 +81,21 @@ export default function VenueDetailPage() {
       .catch(() => setError('Connection error'))
       .finally(() => setLoading(false))
   }, [venueId, router])
+
+  const toggleFreeEvent = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/admin/venues/${venueId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ freeEventMode: !venue?.freeEventMode }),
+      })
+      const data = await res.json()
+      if (data.success) setVenue(data.venue)
+      else setError(data.error || 'Failed to update')
+    } catch { setError('Connection error') }
+    finally { setSaving(false) }
+  }
 
   if (loading) {
     return (
@@ -146,6 +164,22 @@ export default function VenueDetailPage() {
               <p className="text-text-muted text-xs font-mono">{venue.routerIp || 'No router configured'}</p>
             </div>
             <div className="flex gap-2">
+              <button
+                onClick={toggleFreeEvent}
+                disabled={saving}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
+                  venue.freeEventMode ? 'bg-green-500' : 'bg-gray-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                    venue.freeEventMode ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+              <span className="text-sm text-text-secondary">
+                {venue.freeEventMode ? 'Free WiFi — On' : 'Free WiFi — Off'}
+              </span>
               <Link
                 href="#"
                 className="px-4 py-2 text-sm font-medium bg-surface border border-border rounded-lg hover:bg-surface-dark transition-colors"

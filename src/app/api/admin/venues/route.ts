@@ -29,6 +29,8 @@ export async function GET(_request: NextRequest) {
       status: v.isActive ? 'active' : 'inactive',
       routerIp: v.routerIp ?? '',
       activeSessions: countMap.get(v.id) ?? 0,
+      infoRequired: v.infoRequired,
+      freeEventMode: v.freeEventMode,
       createdAt: v.createdAt.toISOString(),
     }))
 

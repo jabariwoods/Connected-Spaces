@@ -12,6 +12,7 @@ export default function NewVenuePage() {
     routerUsername: '',
     routerPassword: '',
     welcomeMessage: '',
+    infoRequired: false,
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -32,6 +33,7 @@ export default function NewVenuePage() {
           routerIp: form.routerIp,
           routerUsername: form.routerUsername,
           routerPassword: form.routerPassword,
+          infoRequired: form.infoRequired,
         }),
       })
 
@@ -143,6 +145,19 @@ export default function NewVenuePage() {
               rows={2}
               className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
+          </div>
+
+          <div className="flex items-center gap-3 pt-2">
+            <input
+              type="checkbox"
+              id="infoRequired"
+              checked={form.infoRequired}
+              onChange={e => setForm({ ...form, infoRequired: e.target.checked })}
+              className="w-4 h-4 rounded border-border text-brand-600 focus:ring-brand-500"
+            />
+            <label htmlFor="infoRequired" className="text-sm text-text-secondary">
+              Require name &amp; email before granting free access (free venue mode)
+            </label>
           </div>
 
           <div className="flex items-center gap-3 pt-2">

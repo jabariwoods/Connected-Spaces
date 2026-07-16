@@ -22,6 +22,9 @@ export const venues = pgTable('venues', {
   // JSON with branding config: { logo_url, primary_color, secondary_color, welcome_message }
   branding: jsonb('branding').default({}).notNull(),
   isActive: boolean('is_active').default(true).notNull(),
+  infoRequired: boolean('info_required').default(false).notNull(),
+  freeEventMode: boolean('free_event_mode').default(false).notNull(),
+  freeEventHours: integer('free_event_hours').default(24).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -43,8 +46,9 @@ export const packages = pgTable('packages', {
 // ── Users ──────────────────────────────────────────────
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
-  phone: text('phone').notNull().unique(), // e.g. "+26650123456"
+  phone: text('phone').notNull().unique(), // e.g. "+266****3456"
   name: text('name'),
+  email: text('email'),
   otpCode: text('otp_code'),           // current OTP
   otpExpiresAt: timestamp('otp_expires_at'), // OTP expiry
   isVerified: boolean('is_verified').default(false).notNull(),

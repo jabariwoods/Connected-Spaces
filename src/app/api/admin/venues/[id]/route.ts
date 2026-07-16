@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getVenueById } from '@/lib/db/venues'
+import { getVenueById, updateVenue } from '@/lib/db/venues'
 import { getDb } from '@/lib/db'
 import { packages, sessions, users } from '@/lib/db/schema'
 import { eq, and, sql } from 'drizzle-orm'
@@ -93,6 +93,8 @@ export async function GET(
         routerModel: venue.routerModel ?? '',
         status: venue.isActive ? 'active' : 'inactive',
         branding: venue.branding,
+        freeEventMode: venue.freeEventMode,
+        freeEventHours: venue.freeEventHours,
         createdAt: venue.createdAt.toISOString(),
       },
       packages: venuePackages.map(p => ({
@@ -123,6 +125,61 @@ export async function GET(
     console.error('[API] /api/admin/venues/[id] error:', error)
     return NextResponse.json(
       { success: false, error: 'Failed to fetch venue details' },
+      { status: 500 },
+    )
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id } = await params
+    const body = await request.json()
+
+    const allowed = ['freeEventMode', 'freeEventHours'] as const
+    const update: Record<string, unknown> = {}
+    for (const key of allowed) {
+      if (body[key] !== undefined) update[key] = body[key]
+    }
+
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'No valid fields to update' },
+        { status: 400 },
+      )
+    }
+
+    const updated = await updateVenue(id, update)
+    if (!updated) {
+      return NextResponse.json(
+        { success: false, error: 'Venue not found' },
+        { status: 404 },
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      venue: {
+        id: updated.id,
+        name: updated.name,
+        slug: updated.slug,
+        location: updated.location ?? '',
+        routerIp: updated.routerIp ?? '',
+        routerModel: updated.routerModel ?? '',
+        status: updated.isActive ? 'active' : 'inactive',
+        branding: updated.branding,
+        freeEventMode: updated.freeEventMode,
+        freeEventHours: updated.freeEventHours,
+        createdAt: updated.createdAt.toISOString(),
+      },
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('[API] PATCH /api/admin/venues/[id] error:', message)
+    return NextResponse.json(
+      { success: false, error: 'Failed to update venue' },
       { status: 500 },
     )
   }

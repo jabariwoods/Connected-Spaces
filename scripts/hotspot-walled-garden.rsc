@@ -6,7 +6,6 @@
 # 1. Hotspot profile — redirect to web app login
 /ip hotspot profile set [find] \
   login-by=https \
-  http-proxy=0.0.0.0 \
   ssl-certificate=none \
   hotspot-address=0.0.0.0 \
   redirect-url=https://connectedspaces.africa/login

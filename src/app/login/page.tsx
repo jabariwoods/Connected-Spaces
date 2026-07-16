@@ -20,7 +20,7 @@ export default function LoginPage() {
   const router = useRouter()
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
-  // Capture MAC address from hotspot redirect URL
+  // Capture venue + MAC address from hotspot redirect URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const mac = params.get('mac')
@@ -30,6 +30,10 @@ export default function LoginPage() {
     const ip = params.get('ip')
     if (ip) {
       sessionStorage.setItem('tconnect_ip', ip)
+    }
+    const venue = params.get('venue')
+    if (venue) {
+      sessionStorage.setItem('tconnect_venue', venue)
     }
   }, [])
 
@@ -105,6 +109,22 @@ export default function LoginPage() {
 
       if (data.success) {
         sessionStorage.setItem('tconnect_user', JSON.stringify(data.user))
+        
+        // ponytail: if venue requires info and user has no name, collect info first
+        const venueSlug = sessionStorage.getItem('tconnect_venue')
+        const userName = data.user?.name
+        
+        if (venueSlug && !userName) {
+          try {
+            const vRes = await fetch(`/api/venues/${venueSlug}`)
+            const vData = await vRes.json()
+            if (vData.success && vData.venue?.infoRequired) {
+              router.push(`/register?venue=${venueSlug}`)
+              return
+            }
+          } catch { /* fall through to /account */ }
+        }
+        
         router.push('/account')
       } else {
         setError(data.error || 'Invalid OTP')

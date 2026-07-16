@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSession, updateSessionStatus } from '@/lib/session-store'
 import { createMikroTikClient } from '@/lib/mikrotik'
-import { listVenues } from '@/lib/db/venues'
+import { listVenues, getVenueBySlug } from '@/lib/db/venues'
+import { getDb } from '@/lib/db'
+import { users } from '@/lib/db/schema'
+import { eq } from 'drizzle-orm'
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone, packageId, duration, deviceMac } = await request.json()
+    const { phone, packageId, duration, deviceMac, name, email, venueSlug } = await request.json()
 
     if (!phone) {
       return NextResponse.json(
@@ -14,11 +17,24 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const allVenues = await listVenues()
-    // Find the first active venue that is reachable via the WireGuard tunnel (10.0.0.x)
-    const venue = allVenues.find(v => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
-                  allVenues.find(v => v.isActive) ||
-                  allVenues[0]
+    // ponytail: update user name/email if provided (register flow)
+    if (name || email) {
+      const db = getDb()
+      const updateData: Record<string, unknown> = {}
+      if (name) updateData.name = name
+      if (email) updateData.email = email
+      await db.orm.update(users).set(updateData as any).where(eq(users.phone, phone))
+    }
+
+    // Resolve venue — prefer slug lookup for venue-scoped sessions
+    let venue = venueSlug ? await getVenueBySlug(venueSlug) : null
+    
+    if (!venue) {
+      const allVenues = await listVenues()
+      venue = allVenues.find(v => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
+              allVenues.find(v => v.isActive) ||
+              allVenues[0]
+    }
 
     if (!venue) {
       return NextResponse.json(
