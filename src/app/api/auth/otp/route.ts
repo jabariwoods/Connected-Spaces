@@ -18,7 +18,7 @@ const otpPhoneLimiter = rateLimiter({
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone } = await request.json()
+    const { phone, sms } = await request.json()
 
     // Validate Lesotho phone format before billing any rate-limit slot
     if (!phone || !phone.startsWith('+266') || phone.length !== 12) {
@@ -47,8 +47,8 @@ export async function POST(request: NextRequest) {
     // Store OTP with 5-minute expiry (PostgreSQL via Drizzle)
     await setOtp(phone, otp)
 
-    // ponytail: fire-and-forget SMS, don't block on delivery
-    sendOtpSms(phone, otp).catch(() => {})
+    // ponytail: fire-and-forget SMS, skip when caller opts out (e.g. free events)
+    if (sms !== false) sendOtpSms(phone, otp).catch(() => {})
 
     return NextResponse.json({
       success: true,

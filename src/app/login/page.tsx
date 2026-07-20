@@ -165,7 +165,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: fullPhone }),
+        body: JSON.stringify({ phone: fullPhone, sms: false }),
       })
       const data = await res.json()
       if (!data.success) { setError('Connection failed'); return }
