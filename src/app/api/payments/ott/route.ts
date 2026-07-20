@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkVoucher, remitVoucher } from '@/lib/ott'
-import { createSession } from '@/lib/session-store'
+import { createSession, getActiveSession } from '@/lib/session-store'
 import { createMikroTikClient } from '@/lib/mikrotik'
 import { listVenues } from '@/lib/db/venues'
 
@@ -21,6 +21,46 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'Missing required fields: pin, packageId, price, duration, phone' },
         { status: 400 },
       )
+    }
+
+    // ponytail: if user already has a paid session, transfer it — don't charge again
+    const existing = await getActiveSession(phone)
+    if (existing) {
+      const remainingMs = new Date(existing.expiresAt).getTime() - Date.now()
+      const remainingSec = Math.max(Math.floor(remainingMs / 1000), 300)
+      const venues = await listVenues()
+      const venue =
+        venues.find((v) => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
+        venues.find((v) => v.isActive) ||
+        venues[0]
+      if (venue?.routerIp && venue.routerUsername) {
+        try {
+          const client = createMikroTikClient({
+            host: venue.routerIp,
+            username: venue.routerUsername,
+            password: venue.routerPassword || '',
+          })
+          await client.authorizeUser({
+            macAddress: deviceMac || 'auto',
+            durationSeconds: remainingSec,
+            userId: existing.id,
+          })
+          const { getDb } = await import('@/lib/db')
+          await getDb().sql`
+            UPDATE sessions SET venue_id = ${venue.id}, updated_at = now()
+            WHERE id = ${existing.id}
+          `
+          existing.venueId = venue.id
+        } catch (err) {
+          console.error('[OTT] Transfer authorization failed:', err)
+        }
+      }
+      return NextResponse.json({
+        success: true,
+        session: existing,
+        transferred: true,
+        message: 'Active session transferred to this venue',
+      })
     }
 
     // 1. Validate voucher
