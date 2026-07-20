@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { setOtp } from '@/lib/otp-store'
 import { rateLimiter } from '@/lib/rate-limit'
+import { sendOtpSms } from '@/lib/sms'
 
 /**
  * Phone-based rate limiter for OTP send.
@@ -46,13 +47,14 @@ export async function POST(request: NextRequest) {
     // Store OTP with 5-minute expiry (PostgreSQL via Drizzle)
     await setOtp(phone, otp)
 
-    console.log(`[DEV] OTP for ${phone}: ${otp}`)
+    // ponytail: fire-and-forget SMS, don't block on delivery
+    sendOtpSms(phone, otp).catch(() => {})
 
     return NextResponse.json({
       success: true,
       message: 'OTP sent successfully',
-      // DEV: return OTP for testing (remove in production)
-      otp,
+      // ponytail: return OTP in dev, strip in production once AT is live
+      ...(process.env.NODE_ENV !== 'production' ? { otp } : {}),
     })
   } catch (error) {
     console.error('OTP send error:', error)
