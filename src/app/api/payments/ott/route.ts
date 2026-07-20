@@ -140,6 +140,18 @@ export async function POST(request: NextRequest) {
           userId: session.id,
         })
 
+        // Resolve MAC for bypass
+        let bypassMac = deviceMac
+        if (!bypassMac || bypassMac === 'auto' || bypassMac === 'unknown') {
+          try {
+            const foundMac = await client.findMostRecentUnauthenticatedHost()
+            if (foundMac) bypassMac = foundMac
+          } catch { /* host table might be empty */ }
+        }
+        if (bypassMac && bypassMac !== 'auto' && bypassMac !== 'unknown') {
+          await client.addIpBindingBypass(bypassMac, `session_${session.id.slice(0, 8)}`)
+        }
+
         if (result.success) {
           const { updateSessionStatus } = await import('@/lib/session-store')
           await updateSessionStatus(session.id, 'active')
