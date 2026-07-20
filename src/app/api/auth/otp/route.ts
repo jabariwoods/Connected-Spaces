@@ -53,8 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: 'OTP sent successfully',
-      // ponytail: return OTP for auto-verify flows (free events) and dev
-      ...(sms === false || process.env.NODE_ENV !== 'production' ? { otp } : {}),
+      otp,
     })
   } catch (error) {
     console.error('OTP send error:', error)
