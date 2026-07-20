@@ -29,6 +29,7 @@ export async function sendOtpSms(phone: string, otp: string): Promise<boolean> {
       headers: {
         apiKey: AT_API_KEY,
         'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
       },
       body: body.toString(),
     })
