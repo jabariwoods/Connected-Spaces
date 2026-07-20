@@ -196,6 +196,7 @@ export default function LoginPage() {
           name: `${freeName.trim()} ${freeSurname.trim()}`,
           email: freeEmail.trim() || undefined,
           venueSlug,
+          deviceMac: sessionStorage.getItem('tconnect_mac') || 'auto',
         }),
       })
       const sessionData = await sessionRes.json()
