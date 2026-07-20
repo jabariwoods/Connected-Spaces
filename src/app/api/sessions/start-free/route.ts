@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createSession, updateSessionStatus } from '@/lib/session-store'
+import { createSession, updateSessionStatus, getActiveSession } from '@/lib/session-store'
 import { createMikroTikClient } from '@/lib/mikrotik'
 import { listVenues, getVenueBySlug } from '@/lib/db/venues'
 import { getDb } from '@/lib/db'
@@ -44,6 +44,30 @@ export async function POST(request: NextRequest) {
     }
 
     const durationSeconds = duration || 1800
+
+    // ponytail: if user already has an active session, transfer it to this venue
+    const existing = await getActiveSession(phone)
+    if (existing) {
+      const remainingMs = new Date(existing.expiresAt).getTime() - Date.now()
+      const remainingSec = Math.max(Math.floor(remainingMs / 1000), 300)
+      const client = createMikroTikClient({
+        host: venue.routerIp || '',
+        username: venue.routerUsername || 'admin',
+        password: venue.routerPassword || '',
+      })
+      await client.authorizeUser({
+        macAddress: deviceMac || 'auto',
+        durationSeconds: remainingSec,
+        userId: existing.id,
+      })
+      // Update venue on existing session
+      await getDb().sql`
+        UPDATE sessions SET venue_id = ${venue.id}, updated_at = now()
+        WHERE id = ${existing.id}
+      `
+      existing.venueId = venue.id
+      return NextResponse.json({ success: true, session: existing })
+    }
 
     // Create session in DB
     const session = await createSession({

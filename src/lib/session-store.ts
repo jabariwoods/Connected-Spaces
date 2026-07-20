@@ -130,6 +130,21 @@ export async function getSessionsByPhone(phone: string): Promise<SessionRecord[]
 }
 
 /**
+ * Get the user's active session (if any). Returns the most recent one.
+ */
+export async function getActiveSession(phone: string): Promise<SessionRecord | null> {
+  const db = getDb()
+  // ponytail: direct query, no raw SQL wrapper needed
+  const rows = await db.sql<Record<string, unknown>[]>`
+    ${sessionsWithJoins(db)}
+    WHERE u.phone = ${phone} AND s.status = 'active'
+    ORDER BY s.started_at DESC
+    LIMIT 1
+  `
+  return rows[0] ? mapRow(rows[0]) : null
+}
+
+/**
  * Look up a package by ID (supports both UUID and string IDs like 'free').
  */
 async function resolvePackage(db: ReturnType<typeof getDb>, packageId: string) {
