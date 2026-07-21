@@ -16,12 +16,12 @@ export async function POST(request: NextRequest) {
 
     const vouchers: { code: string; value: string }[] = []
     for (let i = 0; i < Math.min(count, 50); i++) {
-      // ponytail: 16-char alphanumeric, no lookalikes (0/O, 1/I/L)
-      const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+      // ponytail: 12-digit numeric PIN, no lookalikes worries
+      const chars = '0123456789'
       let code = ''
       const bytes = randomBytes(16)
       for (let j = 0; j < 12; j++) {
-        code += chars[bytes[j] % chars.length]
+        code += chars[bytes[j] % 10]
       }
 
       await db.sql`
