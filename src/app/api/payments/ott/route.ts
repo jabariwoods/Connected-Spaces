@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkVoucher, remitVoucher } from '@/lib/ott'
 import { createSession, getActiveSession } from '@/lib/session-store'
 import { createMikroTikClient } from '@/lib/mikrotik'
+import { getDb } from '@/lib/db'
 import { listVenues } from '@/lib/db/venues'
 
 /**
@@ -21,6 +22,34 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'Missing required fields: pin, packageId, price, duration, phone' },
         { status: 400 },
       )
+    }
+
+    // ponytail: check local vouchers first — skip OTT API for T-Connect vouchers
+    const [localVoucher] = await getDb().sql<Record<string, unknown>[]>`
+      UPDATE vouchers SET is_used = true, used_at = now()
+      WHERE code = ${pin} AND is_used = false
+      RETURNING value, code
+    `
+    if (localVoucher) {
+      const value = String(localVoucher.value)
+      const venues = await listVenues()
+      const venue =
+        venues.find((v) => v.isActive && v.routerIp?.startsWith('10.0.0.')) ||
+        venues.find((v) => v.isActive) ||
+        venues[0]
+
+      const session = await createSession({ phone, packageId, venueId: venue?.id, durationSeconds: parseInt(duration, 10) || 3600, status: 'pending' })
+      await getDb().sql`UPDATE users SET balance = balance + ${value} WHERE phone = ${phone}`
+
+      if (venue?.routerIp && venue.routerUsername) {
+        try {
+          const client = createMikroTikClient({ host: venue.routerIp, username: venue.routerUsername, password: venue.routerPassword || '' })
+          await client.authorizeUser({ macAddress: deviceMac || 'auto', durationSeconds: parseInt(duration, 10) || 3600, userId: session.id })
+          const { updateSessionStatus } = await import('@/lib/session-store')
+          await updateSessionStatus(session.id, 'active')
+        } catch (err) { console.error('[Local Voucher] Auth failed:', err) }
+      }
+      return NextResponse.json({ success: true, session, voucherAmount: value, voucherBalance: '0.00' })
     }
 
     // ponytail: if user already has a paid session, transfer it — don't charge again
