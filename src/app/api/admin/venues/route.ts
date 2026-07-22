@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { listVenues } from '@/lib/db/venues'
+import { listVenues, createVenue } from '@/lib/db/venues'
 import { getDb } from '@/lib/db'
 import { sessions } from '@/lib/db/schema'
 import { eq, sql } from 'drizzle-orm'
@@ -39,6 +39,27 @@ export async function GET(_request: NextRequest) {
     console.error('[API] /api/admin/venues error:', error)
     return NextResponse.json(
       { success: false, error: 'Failed to fetch venues' },
+      { status: 500 },
+    )
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const venue = await createVenue({
+      name: body.name,
+      slug: body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      location: body.location,
+      routerIp: body.routerIp,
+      routerUsername: body.routerUsername,
+      routerPassword: body.routerPassword,
+    })
+    return NextResponse.json({ success: true, venue: { id: venue.id } })
+  } catch (error) {
+    console.error('[API] POST /api/admin/venues error:', error)
+    return NextResponse.json(
+      { success: false, error: 'Failed to create venue' },
       { status: 500 },
     )
   }
