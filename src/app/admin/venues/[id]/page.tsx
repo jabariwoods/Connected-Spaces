@@ -164,6 +164,13 @@ export default function VenueDetailPage() {
               <p className="text-text-muted text-xs font-mono">{venue.routerIp || 'No router configured'}</p>
             </div>
             <div className="flex gap-2">
+              <a
+                href={`/api/admin/venues/${venue.id}/export`}
+                className="px-4 py-2 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+                download
+              >
+                Export CSV
+              </a>
               <button
                 onClick={toggleFreeEvent}
                 disabled={saving}
