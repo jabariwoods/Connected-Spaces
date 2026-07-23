@@ -106,6 +106,10 @@ async function mikrotikRequest(
 
   if (!res.ok) {
     const text = await res.text()
+    // ponytail: existing user on same server is harmless — already authorized
+    if (method === 'PUT' && text.includes('already have user')) {
+      return { already_exists: true }
+    }
     throw new Error(`MikroTik API error: ${res.status} ${res.statusText} — ${text}`)
   }
 
