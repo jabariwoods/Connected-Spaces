@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [freeSurname, setFreeSurname] = useState('')
   const [freePhone, setFreePhone] = useState('')
   const [freeEmail, setFreeEmail] = useState('')
+  const [freeTermsAccepted, setFreeTermsAccepted] = useState(false)
   const router = useRouter()
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -156,6 +157,10 @@ export default function LoginPage() {
   const handleConnectFree = async () => {
     if (!freeName.trim() || !freeSurname.trim() || !freePhone.trim()) {
       setError('Name, surname, and phone are required')
+      return
+    }
+    if (!freeTermsAccepted) {
+      setError('Please accept the terms and conditions')
       return
     }
     setLoading(true)
@@ -404,6 +409,22 @@ export default function LoginPage() {
                     type="email"
                     className="w-full px-3 py-2.5 bg-white/10 border border-white/10 rounded-xl text-white text-sm outline-none focus:border-warm-amber focus:ring-1 focus:ring-warm-amber/50 transition-all placeholder:text-white/30 backdrop-blur-sm"
                   />
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  <input
+                    type="checkbox"
+                    id="accept-terms"
+                    checked={freeTermsAccepted}
+                    onChange={e => setFreeTermsAccepted(e.target.checked)}
+                    className="w-4 h-4 rounded border-white/30 text-warm-amber focus:ring-warm-amber/50 bg-white/10"
+                  />
+                  <label htmlFor="accept-terms" className="text-xs text-white/60">
+                    I accept the{' '}
+                    <a href="/terms" target="_blank" className="text-warm-amber underline hover:text-warm-amber-glow transition-colors">
+                      Terms and Conditions
+                    </a>
+                  </label>
                 </div>
 
                 {error && (
