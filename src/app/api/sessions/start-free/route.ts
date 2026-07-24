@@ -107,13 +107,18 @@ export async function POST(request: NextRequest) {
       // ponytail: last resort — match by client IP from Caddy X-Forwarded-For
       if (!bypassMac || bypassMac === 'auto' || bypassMac === 'unknown') {
         try {
-          const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+          const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || ''
           if (clientIp) {
+            console.log(`[HOTSPOT] Trying to resolve MAC by client IP: ${clientIp}`)
             const ipMac = await client.findMacByIp(clientIp)
             if (ipMac) {
               bypassMac = ipMac
               console.log(`[HOTSPOT] Resolved MAC by IP ${clientIp}: ${bypassMac}`)
+            } else {
+              console.log(`[HOTSPOT] No host found for IP ${clientIp} in host table`)
             }
+          } else {
+            console.log('[HOTSPOT] No client IP available in headers')
           }
         } catch (err) {
           console.error('[HOTSPOT] Failed to resolve MAC by IP:', err)
