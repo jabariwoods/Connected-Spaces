@@ -81,6 +81,11 @@ function getMockClient(config: MikroTikConfig) {
       console.log('[MIKROTIK MOCK] findMostRecentUnauthenticatedHost')
       return null
     },
+
+    findMacByIp: async (_ip: string): Promise<string | null> => {
+      console.log('[MIKROTIK MOCK] findMacByIp')
+      return null
+    },
   }
 }
 
@@ -205,6 +210,15 @@ function getRealClient(config: MikroTikConfig) {
 
       if (unauth.length === 0) return null
       const mac = unauth[0]['mac-address']
+      if (!mac || mac === '') return null
+      return mac
+    },
+
+    findMacByIp: async (ip: string): Promise<string | null> => {
+      const hosts = await mikrotikRequest(config, 'GET', 'ip/hotspot/host') as any[]
+      const host = hosts.find((h: any) => h['address'] === ip)
+      if (!host) return null
+      const mac = host['mac-address']
       if (!mac || mac === '') return null
       return mac
     },

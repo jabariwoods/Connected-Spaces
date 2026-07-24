@@ -104,6 +104,21 @@ export async function POST(request: NextRequest) {
       } catch (err) {
         console.error('[HOTSPOT] Failed to resolve MAC from host table:', err)
       }
+      // ponytail: last resort — match by client IP from Caddy X-Forwarded-For
+      if (!bypassMac || bypassMac === 'auto' || bypassMac === 'unknown') {
+        try {
+          const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+          if (clientIp) {
+            const ipMac = await client.findMacByIp(clientIp)
+            if (ipMac) {
+              bypassMac = ipMac
+              console.log(`[HOTSPOT] Resolved MAC by IP ${clientIp}: ${bypassMac}`)
+            }
+          }
+        } catch (err) {
+          console.error('[HOTSPOT] Failed to resolve MAC by IP:', err)
+        }
+      }
     }
 
     // If we have the client's MAC, add IP binding bypass so they skip hotspot login
