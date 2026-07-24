@@ -126,6 +126,8 @@ export async function POST(request: NextRequest) {
       try {
         await client.addIpBindingBypass(bypassMac, `session_${session.id.slice(0, 8)}`)
         console.log(`[HOTSPOT] Added IP binding bypass for MAC ${bypassMac}`)
+        // Record the MAC on the session record
+        await getDb().sql`UPDATE sessions SET device_mac = ${bypassMac}, updated_at = now() WHERE id = ${session.id}`
       } catch (err) {
         console.error('[HOTSPOT] Failed to add IP binding bypass:', err)
         // Non-fatal — the user account exists, they may authenticate through the hotspot
