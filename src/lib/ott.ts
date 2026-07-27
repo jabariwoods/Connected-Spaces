@@ -110,8 +110,8 @@ export async function checkVoucher(
 
   const data = await parseOttResponse(res)
 
-  // OTT uses HTTP 200 = success, 201 = error
-  if (res.status === 200 && data.success === 'true') {
+  // ponytail: OTT returns 200 or 201 for valid responses
+  if ((res.status === 200 || res.status === 201) && data.success === 'true') {
     return {
       success: true,
       message: data.message,
@@ -168,7 +168,7 @@ export async function remitVoucher(
 
   const data = await parseOttResponse(res)
 
-  if (res.status === 200 && data.success === 'true') {
+  if ((res.status === 200 || res.status === 201) && data.success === 'true') {
     return {
       success: true,
       voucherID: data.voucherID,
@@ -206,7 +206,7 @@ export async function checkRemitVoucher(
 
   const data = await parseOttResponse(res)
 
-  if (res.status === 200 && data.success === 'true') {
+  if ((res.status === 200 || res.status === 201) && data.success === 'true') {
     return {
       success: true,
       voucherAmount: data.voucherAmount,
