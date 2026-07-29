@@ -224,7 +224,7 @@ function PaymentContent() {
             <div className="flex items-center justify-between mb-2 mt-4">
               <span className="text-white font-medium">{pkgName}</span>
               <span className="text-xl font-bold text-warm-amber" style={{ fontFamily: 'var(--font-display)' }}>
-                R{priceStr}
+                M{priceStr}
               </span>
             </div>
             <p className="text-xs text-white/50">
@@ -234,7 +234,7 @@ function PaymentContent() {
             </p>
             {balance !== null && (
               <p className="text-xs text-white/40 mt-3 pt-3 border-t border-white/10">
-                Balance: <span className="text-warm-amber font-semibold">R{balance.toFixed(2)}</span>
+                Balance: <span className="text-warm-amber font-semibold">M{balance.toFixed(2)}</span>
               </p>
             )}
           </div>
@@ -301,7 +301,7 @@ function PaymentContent() {
                     </div>
                     <div>
                       <p className="font-bold text-white group-hover:text-success transition-colors">Pay with Credit</p>
-                      <p className="text-xs text-white/60">Balance: R{balance.toFixed(2)}</p>
+                      <p className="text-xs text-white/60">Balance: M{balance.toFixed(2)}</p>
                     </div>
                   </div>
                   {creditLoading ? (

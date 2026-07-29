@@ -164,7 +164,7 @@ export default function AccountPage() {
               <div className="glass-card-dark p-6 mb-4 animate-fade-up animate-fade-up-3">
                 <p className="text-xs text-white/50 uppercase tracking-widest mb-1">Available Credit</p>
                 <p className="text-4xl font-bold text-warm-amber" style={{ fontFamily: 'var(--font-display)' }}>
-                  R{balance !== null ? Number(balance).toFixed(2) : '0.00'}
+                  M{balance !== null ? Number(balance).toFixed(2) : '0.00'}
                 </p>
               </div>
 
