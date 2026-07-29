@@ -115,7 +115,7 @@ function SuccessContent() {
               </div>
               <div className="flex justify-between">
                 <span className="text-white/50">Paid</span>
-                <span className="text-white font-bold text-warm-amber">{isFree ? 'Free trial' : `R${amount}`}</span>
+                <span className="text-white font-bold text-warm-amber">{isFree ? 'Free trial' : `M${amount}`}</span>
               </div>
               {paymentMethod && (
                 <div className="flex justify-between">

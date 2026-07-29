@@ -117,7 +117,7 @@ export default function VenueDetailPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    `R${amount.toFixed(2)}`
+    `M${amount.toFixed(2)}`
 
   const timeRemaining = (expiresAt: string) => {
     const remaining = new Date(expiresAt).getTime() - Date.now()
@@ -290,7 +290,7 @@ export default function VenueDetailPage() {
                     className="p-4 rounded-xl border border-border bg-surface-alt text-center hover:border-brand-200 transition-colors"
                   >
                     <p className="text-xl font-bold text-brand-600">
-                      {pkg.price === 0 ? 'Free' : `R${pkg.price.toFixed(2)}`}
+                      {pkg.price === 0 ? 'Free' : `M${pkg.price.toFixed(2)}`}
                     </p>
                     <p className="text-sm font-medium text-text-primary mt-1">{pkg.name}</p>
                     <p className="text-xs text-text-muted mt-0.5">

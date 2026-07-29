@@ -305,7 +305,7 @@ export default function PackagesPage() {
                     </div>
                   </div>
                   <span className="text-xl font-bold text-warm-amber" style={{ fontFamily: 'var(--font-display)' }}>
-                    {pkg.isFree ? 'Free' : `R${pkg.price}`}
+                    {pkg.isFree ? 'Free' : `M${pkg.price}`}
                   </span>
                 </div>
                 {pkg.popular && (

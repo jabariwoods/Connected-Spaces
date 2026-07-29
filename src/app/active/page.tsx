@@ -69,7 +69,7 @@ function ActiveContent() {
       id: s.id,
       venueName: s.venueName || 'T Connect Office',
       packageName: s.packageName || 'Free Trial',
-      amount: s.amount === 0 || s.amount === '0' ? 'Free' : `R${s.amount}`,
+      amount: s.amount === 0 || s.amount === '0' ? 'Free' : `M${s.amount}`,
       status: s.status || 'active',
       startedAt: s.startedAt,
       expiresAt: s.expiresAt,

@@ -220,7 +220,7 @@ export default function AccountPage() {
                             {s.status}
                           </span>
                           <p className="text-xs text-white/40">
-                            {s.isFree ? 'Free' : `R${s.amount}`}
+                            {s.isFree ? 'Free' : `M${s.amount}`}
                           </p>
                         </div>
                       </div>

@@ -93,7 +93,7 @@ export default function DashboardPage() {
           {[
             { label: 'Total Venues', value: String(stats.totalVenues), color: 'brand' },
             { label: 'Active Sessions', value: String(stats.activeSessions), color: 'green' },
-            { label: "Today's Revenue", value: `R${stats.todayRevenue}`, color: 'amber' },
+            { label: "Today's Revenue", value: `M${stats.todayRevenue}`, color: 'amber' },
             { label: 'Total Users', value: String(stats.totalUsers), color: 'indigo' },
           ].map((stat, i) => (
             <div key={i} className="bg-white rounded-xl border border-border p-5 shadow-sm">
@@ -121,7 +121,7 @@ export default function DashboardPage() {
                       <p className="text-xs text-text-muted">{s.venue} · {new Date(s.startedAt || Date.now()).toLocaleTimeString()}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-text-secondary">{s.isFree ? 'Free' : `R${s.amount || 0}`}</span>
+                      <span className="text-sm font-medium text-text-secondary">{s.isFree ? 'Free' : `M${s.amount || 0}`}</span>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                         s.status === 'active'
                           ? 'bg-green-50 text-green-700'
