@@ -106,6 +106,22 @@ export const vouchers = pgTable('vouchers', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
+// ── Kiosk Sales (Sunmi POS) ──────────────────────────
+// ponytail: cash-only, shared kiosk. Add staff_id when multi-staff needed.
+export const kioskSales = pgTable('kiosk_sales', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  venueId: uuid('venue_id')
+    .notNull()
+    .references(() => venues.id),
+  packageId: uuid('package_id')
+    .notNull()
+    .references(() => packages.id),
+  voucherCode: text('voucher_code').notNull(),
+  amount: decimal('amount', { precision: 10, scale: 2 }).notNull(),
+  phone: text('phone'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
 // ── Admin Users ────────────────────────────────────────
 export const adminUsers = pgTable('admin_users', {
   id: uuid('id').defaultRandom().primaryKey(),
